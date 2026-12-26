@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clock, distinct, evidence, facts, headline } from "../src/lib/findings.js";
+import { clock, context, distinct, evidence, facts, headline } from "../src/lib/findings.js";
 import { resolve } from "../src/lib/tools.js";
 
 // Made-up rounds, never match data: this file is public.
@@ -30,6 +30,12 @@ test("no kills in a time window still reads as a sentence", () => {
   const found = { total: 0, areas: [] };
   assert.equal(headline("kills", "p", found), "No Operator kills by p in this time.");
   assert.equal(facts(found, map).often.value, "0%");
+});
+
+test("Operator start context names full-buy defence rounds", () => {
+  const found = { total: 3, areas: [{ name: "A Site", rounds: rounds(3) }] };
+  assert.equal(context("start", "edith", found, { defence: 72, fullBuysOnly: true }),
+    "edith has an Operator at the start of 3 of 72 full buy defence rounds here.");
 });
 
 test("evidence groups rounds by match and notes damage and repeat kills", () => {

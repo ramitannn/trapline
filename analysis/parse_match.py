@@ -81,7 +81,7 @@ def snapshot(event, game_id, round_id):
     sides = {t["id"]: t["side"] for t in segment["teams"]}
     players = {
         p["id"]: {
-            "team_id": t["id"], "team": t["name"], "side": sides[t["id"]],
+            "team_id": t["id"], "team": t["name"], "side": sides[t["id"]], "loadout": t["loadoutValue"],
             "player_id": p["id"], "player": p["name"], "agent": p["character"]["id"],
             "operator": any(i["id"] == "operator" for i in p["inventory"]["items"]),
             "position": p.get("position") or {},
@@ -161,10 +161,10 @@ def round_rows(series, games):
     """One row per team per round, so totals include rounds with no casts or Operators."""
     for game_id, rounds in games.items():
         for rnd in rounds:
-            teams = {p["team_id"]: (p["team"], p["side"]) for p in rnd["players"].values()}
-            for team_id, (team, side) in teams.items() if not rnd["void"] else []:
+            teams = {p["team_id"]: (p["team"], p["side"], p["loadout"]) for p in rnd["players"].values()}
+            for team_id, (team, side, loadout) in teams.items() if not rnd["void"] else []:
                 yield {"series": series, "game_id": game_id, "map": rnd["map"], "round": rnd["number"],
-                       "team_id": team_id, "team": team, "side": side}
+                       "team_id": team_id, "team": team, "side": side, "loadout": loadout}
 
 
 def write(name, rows):

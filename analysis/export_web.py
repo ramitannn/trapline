@@ -4,6 +4,7 @@ Needs `python analysis/parse_match.py all` first. The file holds round lists, so
 must sit behind a password when hosted.
 """
 import base64
+import csv
 import json
 import pathlib
 from collections import Counter
@@ -13,9 +14,11 @@ import split_outline
 from callouts import CALLOUTS, ROOMS
 from heatmap import GRID, KEEP, LANDING_BLUR, effects, haven_area, heat, last_casts, load as load_killjoy, open_floor, rounds_at, usual_spots
 from operator_profile import BUCKETS, bucket, load as load_operator, rounds_by, spot
+from parse_match import FLYQUEST_RED, OUT
 from pick import maps
 
 EVERYONE, ANY_TIME = "Everyone", "Any time"
+FULL_BUY = 20_000  # team gear value at barrier drop
 PLANS = {"haven": haven_outline, "split": split_outline}
 PATH = pathlib.Path("web/public/data/scouting.json")
 
@@ -30,6 +33,19 @@ def match_list(map_name):
                 "opponent": g["team2_name"] if g["team1_name"] == "FlyQuest Red" else g["team1_name"],
                 "date": min(m["started_at"] for m in maps if m["series_id"] == g["series_id"])[:10]})
     return sorted(found, key=lambda m: m["date"])
+
+
+def load_full_buys():
+    """Return full-buy (game_id, round) keys and full-buy defence counts by map."""
+    rounds, defence = set(), Counter()
+    for path in sorted(OUT.glob("rounds_[0-9]*.csv")):
+        with open(path, newline="", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                if row["team_id"] == FLYQUEST_RED and int(row["loadout"]) >= FULL_BUY:
+                    rounds.add((row["game_id"], row["round"]))
+                    if row["side"] == "defender":
+                        defence[row["map"]] += 1
+    return rounds, defence
 
 
 def group(total, areas):
@@ -51,10 +67,14 @@ def picture(cells):
     return {"x": left * GRID, "y": top * GRID, "wide": wide, "high": high, "levels": base64.b64encode(levels).decode()}
 
 
-def killjoy_views(matches):
+def killjoy_views(matches, data, full_buys=None):
     """Haven only: FlyQuest Red ran no Killjoy on Split."""
     by_game = {m["game"]: i for i, m in enumerate(matches)}
-    casts, rounds, hits = load_killjoy()
+    casts, rounds, hits = data
+    if full_buys is not None:
+        rounds = {k: v for k, v in rounds.items() if k in full_buys}
+        casts = [c for c in casts if (c["game_id"], c["round"]) in full_buys]
+        hits = {k: v for k, v in hits.items() if k in full_buys}
     floor = open_floor()
 
     def killjoy_group(ability, player, landed=False):
@@ -85,10 +105,11 @@ def killjoy_views(matches):
     return views
 
 
-def operator_views(map_name, matches):
+def operator_views(map_name, matches, full_buys=None):
     by_series = {m["series"]: i for i, m in enumerate(matches)}
     assert len(by_series) == len(matches)  # a team plays a map once per series
-    on_map = lambda kind: [r for r in load_operator(kind, "defender") if r["map"] == map_name]
+    on_map = lambda kind: [r for r in load_operator(kind, "defender") if r["map"] == map_name
+                           and (full_buys is None or (r["game_id"], r["round"]) in full_buys)]
     kills = [k for k in on_map("operator_kills") if k["after_round"] == "False"]
 
     def operator_group(rows):
@@ -108,22 +129,27 @@ def operator_views(map_name, matches):
                   for p, rows in players(kills).items()}}
 
 
-def build():
-    """Every finding has the same address: maps[map]["views"][view][player][time]."""
+def build(full_buys, full_buy_defence):
+    """Every finding lives in maps[map]["views"][view][player][time] or maps[map]["fullBuys"]["views"][view][player][time]."""
+    killjoy = load_killjoy()
     found = {}
     for name, plan in PLANS.items():
         matches = match_list(name)
         found[name] = {
             "defence": sum(r["map"] == name for r in load_operator("rounds", "defender")),
+            "fullBuys": {
+                "defence": full_buy_defence[name],
+                "views": (killjoy_views(matches, killjoy, full_buys) if name == "haven" else {})
+                         | operator_views(name, matches, full_buys)},
             "plan": {"outline": plan.OUTLINE, "sites": plan.SITES, "boxes": plan.BOXES, "walls": plan.WALLS,
                      "ledges": getattr(plan, "LEDGES", []), "barriers": plan.BARRIERS, "rooms": ROOMS[name], "labels": {n: p[0] for n, p in CALLOUTS[name].items()}},
             "checked": name == "haven",  # places compared with match video
             "matches": [{k: m[k] for k in ("series", "opponent", "date")} for m in matches],
-            "views": (killjoy_views(matches) if name == "haven" else {}) | operator_views(name, matches)}
+            "views": (killjoy_views(matches, killjoy) if name == "haven" else {}) | operator_views(name, matches)}
     return {"team": "FlyQuest Red", "grid": GRID, "maps": found}
 
 
-def check(data):
+def check(data, full_buy_defence):
     def areas(found):
         return {a["name"]: len({tuple(r) for r in a["rounds"]}) for a in found["areas"]}
     haven, split = data["maps"]["haven"], data["maps"]["split"]
@@ -152,11 +178,27 @@ def check(data):
     held, kills = (split["views"][v]["edith"][ANY_TIME] for v in ("start", "kills"))
     assert held["total"] == 29 and areas(held)["A Ramps"] == 6
     assert sum(len(a["rounds"]) for a in kills["areas"]) == 22
+    assert sum(full_buy_defence.values()) == 278
+    assert (haven["fullBuys"]["defence"], split["fullBuys"]["defence"]) == (72, 64)
+    full_views = haven["fullBuys"]["views"]
+    assert [full_views["turret"][p][ANY_TIME]["total"] for p in (EVERYONE, "Jazzyk1ns", "melya")] == [72, 64, 8]
+    assert areas(full_views["turret"]["Jazzyk1ns"][ANY_TIME]) == {"C Garage": 43, "C Site": 16, "B Site": 5}
+    assert areas(full_views["turret"]["melya"][ANY_TIME]) == {"C Garage": 4, "C Site": 2, "B Site": 2}
+    full_turret, full_alarmbot, full_nanoswarm = (areas(full_views[v][EVERYONE][ANY_TIME])
+                                                  for v in ("turret", "alarmbot", "nanoswarm"))
+    assert (full_turret["C Garage"], full_turret["C Site"], full_turret["B Site"]) == (47, 18, 7)
+    assert [full_views[v][EVERYONE][ANY_TIME]["total"] for v in ("turret", "alarmbot", "nanoswarm", "placed")] == [72, 72, 72, 72]
+    assert full_alarmbot["B Site"] == 61
+    assert (full_nanoswarm["B Site"], full_nanoswarm["C Site"]) == (42, 35)
+    assert areas(full_views["placed"][EVERYONE][ANY_TIME]) == {"C Garage": 47, "C Site": 18, "B Site": 7}
+    assert (full_views["start"]["edith"][ANY_TIME]["total"],
+            split["fullBuys"]["views"]["start"]["edith"][ANY_TIME]["total"]) == (34, 29)
 
 
 if __name__ == "__main__":
-    data = build()
-    check(data)
+    full_buys, full_buy_defence = load_full_buys()
+    data = build(full_buys, full_buy_defence)
+    check(data, full_buy_defence)
     PATH.parent.mkdir(parents=True, exist_ok=True)
     PATH.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
     print("wrote", PATH)

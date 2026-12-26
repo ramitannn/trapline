@@ -53,7 +53,7 @@ export function facts(found, map) {
 export function context(view, player, found, map) {
   const who = player === EVERYONE ? "FlyQuest Red have" : `${player} has`;
   if (!found.areas.length) return "Choose another time or player.";
-  if (view === "start") return `${who} an Operator at the start of ${found.total} of ${map.defence} defence rounds here.`;
+  if (view === "start") return `${who} an Operator at the start of ${found.total} of ${map.defence} ${map.fullBuysOnly ? "full buy defence" : "defence"} rounds here.`;
   if (view === "kills") return `${plural(killsIn(found), "kill")} in ${plural(found.total, "round")}. One round can hold more than one kill.`;
   const lines = ["Set up before the round starts."];
   if (found.areas[0].hits) {
