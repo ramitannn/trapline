@@ -26,7 +26,8 @@ export default function App() {
     );
   if (!data) return <main className="page" aria-busy="true">Loading the scouting data</main>;
 
-  const map = data.maps[asked.map];
+  const sourceMap = data.maps[asked.map];
+  const map = asked.fullBuys ? { ...sourceMap, ...sourceMap.fullBuys, fullBuysOnly: true } : sourceMap;
   const now = resolve(map.views, asked);
   const { mode, player, found } = now;
   const picked = found.areas.find((a) => a.name === asked.place) || found.areas[0];
@@ -41,8 +42,8 @@ export default function App() {
 
   return (
     <main className="page">
-      <Header team={data.team} maps={Object.keys(data.maps)} map={asked.map} onMap={(id) => setAsked({ map: id })} />
-      <Filters now={now} onAsk={ask} />
+      <Header team={data.team} maps={Object.keys(data.maps)} map={asked.map} onMap={(id) => setAsked((was) => ({ map: id, fullBuys: was.fullBuys }))} />
+      <Filters now={now} onAsk={ask} fullBuys={asked.fullBuys} />
       <div className="board">
         <Summary view={mode.view} estimated={mode.estimated} player={player} found={found} map={map} />
         <MapView id={asked.map} plan={map.plan} grid={data.grid} view={mode.view} found={found} picked={picked?.name} onPick={pick} />
