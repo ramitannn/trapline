@@ -1,33 +1,37 @@
+/* The answer is the one dark panel on the page, so it is read first. */
+.summary {
+  padding: 1.375rem 1.5rem 1.25rem;
+  border-radius: var(--r);
+  background: var(--panel);
+  color: #fff;
+}
 .headline {
-  font: 600 clamp(1.625rem, 1.2rem + 1.6vw, 2.25rem) / 1.12 var(--font-display);
+  font: 700 clamp(1.5rem, 1.2rem + 1vw, 1.875rem) / 1.2 var(--font-display);
+  color: var(--sky);
   text-wrap: balance;
 }
 .summary dl {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 1rem 0 0.75rem;
-  background: var(--card);
-  border-radius: var(--r);
-}
-.summary dl > div {
-  padding: 0.625rem 0.75rem 0.75rem;
-}
-.summary dl > div + div {
-  border-left: 1px solid var(--line);
+  gap: 0.75rem;
+  margin: 1.125rem 0 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--panel-line);
 }
 .summary dt,
-.summary dd span {
+.summary dd span,
+.summary .soft {
   display: block;
   font-size: 0.875rem;
-  line-height: 1.35;
-  color: var(--soft);
+  line-height: 1.4;
+  color: var(--panel-soft);
 }
 .summary strong {
   display: block;
   margin: 0.125rem 0;
-  font: 600 1.25rem/1.2 var(--font-display);
+  font: 700 1.25rem/1.2 var(--font-display);
 }
 .summary .weak strong {
-  text-decoration: underline dashed var(--soft) 1.5px;
+  text-decoration: underline dashed var(--panel-soft) 1.5px;
   text-underline-offset: 4px;
 }

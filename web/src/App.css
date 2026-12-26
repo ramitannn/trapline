@@ -7,11 +7,11 @@
   display: grid;
   gap: 1.25rem 2.5rem;
   grid-template-columns: minmax(0, 1fr);
-  margin-top: 1.5rem;
+  margin-top: 1.25rem;
 }
 @media (min-width: 900px) {
   .board {
-    grid-template: "summary map" auto "places map" auto "evidence map" 1fr / minmax(0, 27rem) minmax(0, 1fr);
+    grid-template: "summary map" auto "places map" auto "evidence map" 1fr / minmax(0, 25rem) minmax(0, 1fr);
   }
   .summary {
     grid-area: summary;

@@ -19,7 +19,7 @@
   background: var(--hover);
 }
 .places button[aria-pressed="true"] {
-  background: var(--card);
+  background: var(--hover);
   font-weight: 600;
 }
 .places small {
@@ -42,5 +42,5 @@
   background: var(--heat);
 }
 .places .weak i {
-  background: repeating-linear-gradient(135deg, var(--heat) 0 2px, var(--card) 2px 5px);
+  background: repeating-linear-gradient(135deg, var(--heat) 0 2px, transparent 2px 5px);
 }

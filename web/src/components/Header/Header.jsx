@@ -7,7 +7,7 @@ export default function Header({ team, maps, map, onMap }) {
   return (
     <header className="header">
       <div>
-        <p className="soft">Trapline scouting</p>
+        <p className="brand">Trapline</p>
         <h1>
           {team} on {title(map)}, defence
         </h1>

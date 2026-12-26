@@ -1,8 +1,7 @@
 import { useId } from "react";
 import "./Choice.css";
 
-// The one control on the page: a labelled row of buttons, one of them pressed.
-// options: [{ id, name, detail }]
+// A labelled row of buttons, one of them pressed. options: [{ id, name }]
 export default function Choice({ label, options, chosen, onChoose }) {
   const id = useId();
   return (
@@ -12,7 +11,6 @@ export default function Choice({ label, options, chosen, onChoose }) {
         {options.map((o) => (
           <button key={o.id} type="button" aria-pressed={o.id === chosen} onClick={() => onChoose(o.id)}>
             {o.name}
-            {o.detail && <small>{o.detail}</small>}
           </button>
         ))}
       </div>

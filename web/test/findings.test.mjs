@@ -13,7 +13,7 @@ test("a round with two kills counts once", () => {
 });
 
 test("under 10 rounds is weak, 10 is enough", () => {
-  const of = (n) => facts("turret", { total: 20, areas: [{ name: "X", rounds: rounds(n) }] }, map);
+  const of = (n) => facts({ total: 20, areas: [{ name: "X", rounds: rounds(n) }] }, map);
   assert.equal(of(9).trust.weak, true);
   assert.equal(of(10).trust.weak, false);
   assert.deepEqual(of(10).often, { value: "50%", detail: "10 of 20 rounds" });
@@ -29,7 +29,7 @@ test("more than two places in the lead means no favourite", () => {
 test("no kills in a time window still reads as a sentence", () => {
   const found = { total: 0, areas: [] };
   assert.equal(headline("kills", "p", found), "No Operator kills by p in this time.");
-  assert.equal(facts("kills", found, map).often.value, "0%");
+  assert.equal(facts(found, map).often.value, "0%");
 });
 
 test("evidence groups rounds by match and notes damage and repeat kills", () => {

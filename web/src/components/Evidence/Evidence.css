@@ -1,6 +1,6 @@
 .evidence {
   padding: 1rem 1.125rem 1.25rem;
-  background: var(--card);
+  background: var(--ground);
   border-radius: var(--r);
 }
 .evidence ul {

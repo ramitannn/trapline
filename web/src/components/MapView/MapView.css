@@ -2,6 +2,8 @@
 .map svg {
   width: 100%;
   height: auto;
+  border-radius: var(--r);
+  background: var(--ground);
 }
 .map .floor {
   fill: var(--card);
@@ -83,7 +85,8 @@
   fill: var(--soft);
 }
 .plate.picked rect {
-  fill: var(--ink);
+  fill: var(--blue);
+  stroke: var(--blue);
 }
 .plate.picked text {
   fill: #fff;
@@ -99,8 +102,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1.25rem;
-  margin-top: 0.5rem;
-  font-size: 0.9375rem;
+  margin-top: 0.625rem;
+  font-size: 0.875rem;
+  color: var(--soft);
 }
 .key span {
   display: inline-flex;
@@ -140,7 +144,7 @@
 
 @media (min-width: 900px) {
   .map svg {
-    max-height: max(480px, calc(100vh - 17rem));
+    max-height: max(480px, calc(100vh - 16rem));
   }
 }
 @media (max-width: 600px) {

@@ -3,7 +3,7 @@ import "./Summary.css";
 
 // The answer first, then the same three facts for every finding.
 export default function Summary({ view, estimated, player, found, map }) {
-  const { often, sample, trust } = facts(view, found, map);
+  const { often, sample, trust } = facts(found, map);
   return (
     <section className="summary" aria-label="Answer">
       <p className="headline" role="status">

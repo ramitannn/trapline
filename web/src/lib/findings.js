@@ -37,7 +37,7 @@ export function headline(view, player, found) {
 }
 
 // The same three facts for every finding: how often, out of what, and how far to trust it.
-export function facts(view, found, map) {
+export function facts(found, map) {
   const { best, places } = lead(found);
   const games = new Set(found.areas.flatMap((a) => a.rounds.map((r) => r[0])));
   const dates = [...games].map((m) => map.matches[m].date).sort();
@@ -45,7 +45,7 @@ export function facts(view, found, map) {
   const weak = best < WEAK;
   return {
     often: best ? { value: percent(best, found.total), detail: `${best} of ${plural(found.total, "round")}${places.length > 1 ? ", each place" : ""}` } : { value: "0%", detail: "No rounds" },
-    sample: { value: plural(found.total, view === "kills" ? "kill round" : view === "start" ? "Operator round" : "round"), detail: games.size ? `${plural(games.size, "match").replace(/matchs$/, "matches")}, ${span}` : "No matches" },
+    sample: { value: plural(found.total, "round"), detail: games.size ? `${plural(games.size, "match").replace(/matchs$/, "matches")}, ${span}` : "No matches" },
     trust: { value: weak ? "Weak" : "Enough", weak, detail: weak ? (found.total < WEAK ? "Under 10 rounds in all" : "No place reaches 10 rounds") : "Top place has 10 or more" },
   };
 }

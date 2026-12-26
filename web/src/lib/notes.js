@@ -1,7 +1,7 @@
-// "How to read this": what a finding can and cannot say. Keep these true when the analysis changes.
+// "How to read this": what a finding can and cannot say. The first one is always shown, so the main limit goes first. Keep these true when the analysis changes.
 import { EVERYONE } from "./tools.js";
 
-export function notesFor(tool, view, player, map) {
+export function notesFor(tool, view, player) {
   const killjoy = tool.agent === "Killjoy";
   const has = (...views) => views.includes(view);
   return [
@@ -18,7 +18,6 @@ export function notesFor(tool, view, player, map) {
     has("start") && player === EVERYONE && "Two players can have an Operator in the same round, so places can add up to more than the total.",
     has("kills") && "Spots show where the player stood when they got a kill. Angles held without a kill are missing, so this is not a full picture of where they wait. Kills after the round was already won are left out.",
     "Place names follow the rooms on the map. Outside the main rooms, the nearest name is used.",
-    !map.checked && "Places on this map have not been compared with match video yet.",
     killjoy
       ? `Darker means more rounds. The colour is spread by about ${has("landing") ? 3 : 1.5} metres around each spot and stops at walls. It is scaled to the busiest spot in each finding, so compare findings by their numbers.`
       : "Each dot is a place a player stood. A bigger dot means it happened there more than once.",
