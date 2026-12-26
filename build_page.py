@@ -9,7 +9,7 @@ from collections import Counter
 
 from callouts import CALLOUTS, ROOMS
 from haven_outline import BARRIERS, BOXES, OUTLINE, SITES, WALLS
-from heatmap import GRID, KEEP, LANDING_BLUR, effects, haven_area, heat, load as load_killjoy, open_floor, rounds_at, turret_aims
+from heatmap import GRID, KEEP, LANDING_BLUR, effects, haven_area, heat, last_casts, load as load_killjoy, open_floor, rounds_at, usual_spots
 from operator_profile import BUCKETS, bucket, load as load_operator, rounds_by, spot
 from parse_match import OUT
 from pick import maps
@@ -63,17 +63,24 @@ def build():
         at = ("land_x", "land_y") if landed else ("x", "y")
         areas = {p: [(by_game[g], int(n)) for g, n in r] for p, r in rounds_at(rows, ability, haven_area, at).items()}
         spots = rounds_at(rows, ability, lambda x, y: (x, y), at)
-        found = group(len(kept), areas) | {"heat": picture(heat(spots, floor, *([LANDING_BLUR] if landed else [])))}
+        wide = [LANDING_BLUR] if landed and ability == "nanoswarm" else []
+        found = group(len(kept), areas) | {"heat": picture(heat(spots, floor, *wide))}
+        if landed and ability == "turret":
+            found["usual"] = usual_spots(spots)
+            known = {r for spot in spots.values() for r in spot}
+            found["unknown"] = Counter(haven_area(float(c["x"]), float(c["y"]))
+                                       for r, (c,) in last_casts(rows, ability).items() if r not in known).most_common()
         if ability != "alarmbot":  # it does no damage, so the feed shows nothing of what it did
             for a in found["areas"]:
                 a["hits"] = [[by_game[c["game_id"]], int(c["round"]), round(live), damage]
                              for c, live, damage, _ in effects(rows, hits, ability)
-                             if haven_area(float(c[at[0]]), float(c[at[1]])) == a["name"]]
-        return found | {"aims": turret_aims(rows, floor)} if ability == "turret" else found
+                             if at[0] in c and haven_area(float(c[at[0]]), float(c[at[1]])) == a["name"]]
+        return found
 
     names = sorted({name for name, _ in rounds.values()}, key=lambda n: -sum(n == v[0] for v in rounds.values()))
     for ability in KEEP:
         views[ability] = {p: killjoy_group(ability, p) for p in [EVERYONE, *names]}
+    views["placed"] = {p: killjoy_group("turret", p, landed=True) for p in [EVERYONE, *names]}
     views["landing"] = {p: killjoy_group("nanoswarm", p, landed=True) for p in [EVERYONE, *names]}
 
     haven = lambda kind: [r for r in load_operator(kind, "defender") if r["map"] == "haven"]
@@ -111,8 +118,9 @@ def check(data):
     assert (nanoswarm["B Site"], nanoswarm["C Site"]) == (52, 38)
     hurt = lambda view: {tuple(h[:2]) for a in views[view][EVERYONE]["areas"] for h in a["hits"]}
     assert (len(hurt("turret")), len(hurt("nanoswarm"))) == (10, 11) and hurt("landing") == hurt("nanoswarm")
-    aim = next(a for a in views["turret"][EVERYONE]["aims"] if a["room"] == "C Garage")
-    assert haven_area(*aim["to"]) == "C Garage"  # seen on the VOD of 2934574 map 5, round 2
+    placed = views["placed"][EVERYONE]
+    assert not placed["unknown"] and areas(placed) == {"C Garage": 59, "C Site": 29, "B Site": 11, "A Site": 1}
+    assert "C Garage" in {u["room"] for u in placed["usual"]}  # seen on the VOD of 2934574 map 5, round 2
     assert areas(views["start"]["edith"]) == {"A Site": 17, "C Site": 14, "B Site": 2, "C Garage": 1}
     times = views["kills"]["edith"]["times"]
     kill_count = {t: sum(len(a["rounds"]) for a in g["areas"]) for t, g in times.items()}

@@ -43,13 +43,12 @@ svg { display: block; width: 100%; height: auto; }
 .label { font: 400 235px var(--display); text-anchor: middle; fill: var(--soft); stroke: var(--floor); stroke-width: 80; paint-order: stroke; pointer-events: none; }
 .dot { fill: var(--heat); fill-opacity: .8; stroke: #fff; stroke-width: 25; pointer-events: none; }
 .quiet { pointer-events: none; }
-.aim { fill: none; stroke: #0b5fc4; stroke-width: 75; stroke-linecap: round; stroke-linejoin: round; }
-.aim.halo { stroke: #fff; stroke-width: 165; }
+.usual { fill: #0b5fc4; stroke: #fff; stroke-width: 45; }
 .key { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: .5rem; font-size: .9375rem; }
 .key span { display: inline-flex; align-items: center; gap: .5rem; }
 .key .ramp { width: 90px; height: 14px; background: linear-gradient(90deg, #fff3cf, #fbc15e, #e8641b, #a31d0c, #5c0a08); }
 .key .one { width: 14px; height: 14px; border-radius: 50%; background: var(--heat); }
-.key .arrow { width: 22px; height: 14px; fill: none; stroke: #0b5fc4; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.key .usualkey { width: 12px; height: 12px; background: #0b5fc4; transform: rotate(45deg); }
 .key .hold { width: 18px; height: 4px; background: var(--hold); }
 [hidden] { display: none !important; }
 h2 { font: 600 1.25rem/1.25 var(--display); }
@@ -88,7 +87,7 @@ h2 { font: 600 1.25rem/1.25 var(--display); }
     </section>
     <section class="map" aria-label="Map of Haven, defenders at the top">
       <svg id="map" viewBox="-4100 -14150 11750 12650" role="group" aria-label="Rooms on the map. Choose one to see its rounds."></svg>
-      <p class="key"><span id="ramp">Fewer rounds<i class="ramp"></i>More rounds</span><span id="aimkey"><svg class="arrow" viewBox="0 0 22 14" aria-hidden="true"><path d="M2,7H20M14,2L20,7L14,12"/></svg>Estimated aim, not a recorded landing spot</span><span id="one"><i class="one"></i><b id="dotkey" style="font-weight:400"></b></span><span><i class="hold"></i>Defender barrier before the round</span></p>
+      <p class="key"><span id="ramp">Fewer rounds<i class="ramp"></i>More rounds</span><span id="usualkey"><i class="usualkey"></i>Most likely turret spot, estimated</span><span id="one"><i class="one"></i><b id="dotkey" style="font-weight:400"></b></span><span><i class="hold"></i>Defender barrier before the round</span></p>
     </section>
     <section class="list"><h2 id="listname"></h2><ul id="areas"></ul></section>
     <section id="evidence" aria-live="polite"></section>
@@ -99,7 +98,7 @@ h2 { font: 600 1.25rem/1.25 var(--display); }
 <script>
 const data = JSON.parse(document.getElementById("data").textContent);
 const $ = id => document.getElementById(id);
-const VIEWS = { turret: "Turret", alarmbot: "Alarmbot", nanoswarm: "Nanoswarm", landing: "Nanoswarm landing", start: "Operator at round start", kills: "Operator kills" };
+const VIEWS = { turret: "Turret", placed: "Turret placement", alarmbot: "Alarmbot", nanoswarm: "Nanoswarm", landing: "Nanoswarm landing", start: "Operator at round start", kills: "Operator kills" };
 const TIMES = { "Any time": "Any time", "0-20s": "0 to 20s", "20-40s": "20 to 40s", "40-60s": "40 to 60s", "60s+": "After 60s" };
 const WEAK = 10;
 let view = "turret", player, time = "Any time", picked;
@@ -133,6 +132,7 @@ function finding(found) {
   const at = top.join(" and "), share = `${best}${top.length > 1 ? " each, out" : ""} of ${found.total}`;
   if (view === "start") return `${team ? "The Operator" : player} starts at ${at} in ${share} Operator ${found.total === 1 ? "round" : "rounds"}.`;
   if (view === "kills") return `${team ? "Operator kills come" : `${player}'s Operator kills come`} most from ${at}, in ${share} ${found.total === 1 ? "round" : "rounds"} with a kill.`;
+  if (view === "placed") return `Estimated: ${team ? "Killjoy" : player}'s turret sits in ${at} in ${share} rounds.`;
   if (view === "landing") return `Estimated: ${team ? "Killjoy" : player}'s nanoswarm lands at ${at} in ${share} rounds.`;
   return `${team ? "Killjoy" : player} places ${view === "nanoswarm" ? "a" : "the"} ${view} from ${at} in ${share} rounds.`;
 }
@@ -145,18 +145,19 @@ function context(found) {
   if (view === "start") return `${small}${team ? "FlyQuest Red have" : `${player} has`} an Operator at the start of ${found.total} of ${data.defence} defence rounds on Haven.`;
   if (view === "kills") return `${small}${count(killsIn(found), "kill")} in ${count(found.total, "round")}. One round can hold more than one kill.`;
   const games = distinct(found.areas.flatMap(a => a.rounds.map(r => r[0])));
-  return `${small}Set up before the round starts. ${found.total} defence rounds on ${count(games, "map")} in 2026${team ? "" : ` with ${player} on Killjoy`}.${found.areas[0].hits ? ` It did damage in ${distinct(found.areas.flatMap(a => a.hits.map(h => h.slice(0, 2))))} of them.` : ""}`;
+  return `${small}Set up before the round starts. ${found.total} defence rounds on ${count(games, "map")} in 2026${team ? "" : ` with ${player} on Killjoy`}.${found.areas[0].hits ? ` It did damage in ${distinct(found.areas.flatMap(a => a.hits.map(h => h.slice(0, 2))))} of them.` : ""}${found.unknown && found.unknown.length ? ` ${count(found.unknown.reduce((sum, u) => sum + u[1], 0), "round")} could not be placed: ${found.unknown.map(([room, n]) => `${n} cast from ${room}`).join(", ")}.` : ""}`;
 }
 
 function notes() {
-  const killjoy = view in { turret: 1, alarmbot: 1, nanoswarm: 1, landing: 1 };
+  const killjoy = view in { turret: 1, alarmbot: 1, nanoswarm: 1, landing: 1, placed: 1 };
   return [
+    view === "placed" ? "Turret spots are estimated: the player's aim is followed down to the floor, with an assumed aim height of 1.2 metres. The room is more certain than the exact spot. Three turrets have been checked on video, one on the floor and two on boxes." :
     view === "landing" ? "Landing spots are estimated from where the player stood and aimed. Tested on 25 buy-phase swarms that hurt someone, about half were within 5 metres. Throws that bounce off a wall can be wrong." :
     killjoy ? "Spots show where the player stood, not where the ability landed." : "Spots show where the player stood.",
-    ...(view === "turret" ? ["The arrow is an estimate from where the player aimed. The data does not record where the turret lands. It is drawn only when 10 or more rounds share one spot and a steady aim."] : []),
+    ...(view === "placed" ? ["Where the player aimed up, the turret is put on the box in that line, up to 5 metres away. If there is no box there, the round is left out.", "The blue marker is shown only when 10 or more estimated spots fall within 1.5 metres of each other."] : []),
     ...(killjoy ? ["Only the time before the barriers drop is counted. If a gadget was moved, its last spot counts."] : []),
     ...(view in { nanoswarm: 1, landing: 1 } ? ["Killjoy has two nanoswarms, so one round can count in two places."] : []),
-    ...(view in { turret: 1, nanoswarm: 1, landing: 1 } ? ["Damage is the only effect the data records. A gadget that spots, slows or scares off attackers without hurting them shows no damage, so check those rounds on video."] : []),
+    ...(view in { turret: 1, placed: 1, nanoswarm: 1, landing: 1 } ? ["Damage is the only effect the data records. A gadget that spots, slows or scares off attackers without hurting them shows no damage, so check those rounds on video."] : []),
     ...(view === "alarmbot" ? ["The alarmbot does no damage and the data does not record when it goes off, so its effect has to be checked on video."] : []),
     ...(view === "start" ? ["This is the moment the barriers drop. Players may move straight after."] : []),
     ...(view === "start" && player === "Everyone" ? ["Two players can have an Operator in the same round, so places can add up to more than the total."] : []),
@@ -176,7 +177,7 @@ function pick(kind, i) {
     if (!byMatch.has(m)) byMatch.set(m, new Map());
     byMatch.get(m).set(r, (byMatch.get(m).get(r) || 0) + 1);
   }
-  const aim = (found.aims || []).find(a => a.room === group.name);
+  const usual = (found.usual || []).find(u => u.room === group.name);
   const hits = new Map();
   for (const [m, r, at, damage] of group.hits || []) hits.set(`${m},${r}`, [...(hits.get(`${m},${r}`) || []), `${damage} damage at ${clock(at)}`]);
   const kills = view === "kills" ? `, ${count(group.rounds.length, "kill")}` : "";
@@ -184,7 +185,7 @@ function pick(kind, i) {
     make("h2", {}, group.name),
     make("p", {}, `${n} of ${count(found.total, "round")}${kills}${n < WEAK ? ". Weak evidence." : ""}`),
     ...(group.hits ? [make("p", {}, hits.size ? `Did damage in ${hits.size} of these ${count(n, "round")}, ${group.hits.reduce((sum, h) => sum + h[3], 0)} damage in all. Times are the round clock.` : "No damage recorded in these rounds.")] : []),
-    ...(aim ? [make("p", {}, `Estimated: in ${aim.rounds} of these rounds the turret was cast from one spot, mostly with the same aim. It probably sits about ${Math.round(Math.hypot(aim.to[0] - aim.from[0], aim.to[1] - aim.from[1]) / 100)} metres along the arrow.`)] : []),
+    ...(usual ? [make("p", {}, `Estimated: in ${usual.rounds} of these rounds the turret sits within about 1.5 metres of the blue marker.`)] : []),
     ...[...byMatch].flatMap(([m, rounds]) => {
       const match = data.matches[m];
       return [make("h3", {}, `${match.opponent}, ${day(match.date)}`, make("span", { class: "tag" }, `match ${match.series}`)),
@@ -231,11 +232,7 @@ function drawMap(found) {
       onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } } },
       make("path", { class: "area", "clip-path": "url(#floor)", d: (data.rooms[a.name] || []).map(([a, b, c, d]) => `M${a},${b}H${c}V${d}H${a}Z`).join("") }), text);
   });
-  const { heat, dots = [], aims = [] } = found;
-  const arrows = aims.map(({ from: [x, y], to: [a, b] }) => {
-    const turn = Math.atan2(b - y, a - x), barb = side => `${a - 150 * Math.cos(turn + side)},${b - 150 * Math.sin(turn + side)}`;
-    return `M${x},${y}L${a},${b}M${barb(.65)}L${a},${b}L${barb(-.65)}`;
-  }).join("");
+  const { heat, dots = [], usual = [] } = found;
   $("map").replaceChildren(
     make("defs", {}, make("clipPath", { id: "floor" }, make("path", { d: floor, "clip-rule": "evenodd" }))),
     make("path", { d: floor, fill: "#fff", "fill-rule": "evenodd" }),
@@ -246,7 +243,7 @@ function drawMap(found) {
       ...(heat ? [make("image", { href: paint(heat), x: heat.x, y: heat.y, width: heat.wide * data.grid, height: heat.high * data.grid, preserveAspectRatio: "none", "clip-path": "url(#floor)" })] : []),
       make("path", { d: floor + data.walls.map(w => line(w)).join(""), fill: "none", stroke: "#17332f", "stroke-width": 38, "stroke-linejoin": "round" }),
       make("path", { d: data.barriers.map(b => line(b)).join(""), stroke: "#0a8f7a", "stroke-width": 85 }),
-      make("path", { class: "aim halo", d: arrows }), make("path", { class: "aim", d: arrows })),
+      ...usual.map(({ at: [x, y] }) => make("path", { class: "usual", d: `M${x},${y - 130}l130,130l-130,130l-130,-130Z` }))),
     ...data.labels.filter(l => !busy.has(l.name)).map(l => {
       const [x, y] = NAMES[l.name] || [l.x, l.y];
       return make("text", { class: "label", x, y, dy: ".35em" }, l.name);
@@ -263,7 +260,7 @@ function drawMap(found) {
   });
   $("ramp").hidden = !heat;
   $("one").hidden = !!heat;
-  $("aimkey").hidden = !aims.length;
+  $("usualkey").hidden = !usual.length;
   $("dotkey").textContent = view === "kills" ? "One Operator kill" : "One round start";
 }
 
@@ -275,7 +272,7 @@ function draw() {
   $("timebox").hidden = view !== "kills";
   if (view === "kills") choices("times", Object.entries(people[player].times).map(([t, g]) => [t, TIMES[t], count(killsIn(g), "kill")]), time, key => { time = key; });
   const found = current();
-  $("listname").textContent = view === "landing" ? "Where it probably landed" : "Where they stood";
+  $("listname").textContent = view === "landing" ? "Where it probably landed" : view === "placed" ? "Where it probably sits" : "Where they stood";
   $("finding").textContent = finding(found);
   $("context").textContent = context(found);
   drawMap(found);

@@ -4,14 +4,13 @@ Needs `python parse_match.py all` first.
 """
 import csv
 import math
-import statistics
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from functools import partial
 
 from callouts import area
-from haven_outline import BARRIERS, OUTLINE, WALLS
+from haven_outline import BARRIERS, BOXES, OUTLINE, WALLS
 from landing import bursts, centre, floor_heights, land
 from parse_match import FLYQUEST_RED, OUT, read_rounds
 from pick import maps
@@ -73,45 +72,67 @@ def rounds_at(casts, ability, place, at=("x", "y")):
     """Return {place: [(game_id, round), ...]}. `at` names the columns: where the player stood, or land_x and land_y."""
     places = {}
     for key, found in last_casts(casts, ability).items():
-        for p in {place(float(c[at[0]]), float(c[at[1]])) for c in found}:
+        for p in {place(float(c[at[0]]), float(c[at[1]])) for c in found if at[0] in c}:
             places.setdefault(p, []).append(key)
     return places
-
-
-def turret_aims(casts, floor):
-    """Estimate where the turret goes, once per room, from the spot used most.
-
-    Only for 10 or more rounds cast within 1.5 m of one point, with 80% aimed within 20 degrees of the middle aim.
-    The feed gives aim, not the landing spot, so the end point follows the aim down to a flat floor.
-    """
-    rooms, aims = {}, []
-    for (c,) in last_casts(casts, "turret").values():
-        spot = float(c["x"]), float(c["y"])
-        rooms.setdefault(haven_area(*spot), []).append((spot, [float(c[k]) for k in ("view_x", "view_y", "view_z")]))
-    for room, found in rooms.items():
-        near = max(([f for f in found if math.dist(f[0], p) <= 150] for p, _ in found), key=len)
-        x, y, vx, vy, vz = (statistics.mean(v) for v in zip(*(p + tuple(view) for p, view in near)))
-        middle = math.atan2(vy, vx)
-        steady = sum(math.cos(math.atan2(v[1], v[0]) - middle) >= math.cos(math.radians(20)) for _, v in near)
-        if len(near) < 10 or steady < .8 * len(near) or vz >= 0:
-            continue
-        reach = EYE * math.hypot(vx, vy) / -vz
-        end = x, y
-        for d in range(0, int(reach) + 1, 10):  # stops at the first wall or barrier
-            step = x + d * math.cos(middle), y + d * math.sin(middle)
-            if d > 50 and (int(step[0] // GRID), int(step[1] // GRID)) not in floor:
-                break
-            end = step
-        aims.append({"room": room, "rounds": len(near), "from": [round(x, -1), round(y, -1)], "to": [round(v, -1) for v in end]})
-    return aims
 
 
 def rounds_per_place(casts, ability, place):
     return Counter({p: len(rounds) for p, rounds in rounds_at(casts, ability, place).items()})
 
 
+def usual_spots(places):
+    """Return the busiest spot of each room, if 10 or more rounds fall within 1.5 m of it."""
+    rooms, usual = {}, []
+    for p, rounds in places.items():
+        rooms.setdefault(haven_area(*p), {})[p] = len(rounds)
+    for room, spots in rooms.items():
+        near = {p: sum(n for q, n in spots.items() if math.dist(p, q) <= 150) for p in spots}
+        best = max(near, key=near.get)
+        if near[best] >= 10:
+            # rounded to 50 cm, so the page holds no exact positions
+            usual.append({"room": room, "rounds": near[best], "at": [round(v / 50) * 50 for v in best]})
+    return usual
+
+
+def box_ahead(x, y, dx, dy):
+    """Return a point 50 cm onto the first box within 5 m along the aim, or its middle if it is thin."""
+    found = []
+    for box in BOXES:
+        hits = []
+        for (x0, y0), (x1, y1) in zip(box, box[1:] + box[:1]):
+            side = dx * (y1 - y0) - dy * (x1 - x0)
+            if side:
+                far = ((x0 - x) * (y1 - y0) - (y0 - y) * (x1 - x0)) / side
+                along = ((x0 - x) * dy - (y0 - y) * dx) / side
+                if far >= 0 and 0 <= along <= 1:
+                    hits.append(far)
+        if hits and min(hits) <= 500:
+            found.append((min(hits), min(50, (max(hits) - min(hits)) / 2)))
+    if found:
+        far = sum(min(found))
+        return x + dx * far, y + dy * far
+
+
+def place_turret(cast, height, floor):
+    """Follow the aim to the floor, stopping at walls and barriers. Aimed up, it goes on the box ahead, or None if there is none."""
+    x, y, z, vx, vy, vz = (float(cast[k]) for k in ("x", "y", "z", "view_x", "view_y", "view_z"))
+    flat = math.hypot(vx, vy)
+    if vz >= 0:
+        return box_ahead(x, y, vx / flat, vy / flat)
+    end = x, y
+    for far in range(0, 3000, 10):
+        step = x + vx / flat * far, y + vy / flat * far
+        if far > 50 and (int(step[0] // GRID), int(step[1] // GRID)) not in floor:
+            break
+        end = step
+        if z + EYE + far * vz / flat <= height(*step, z):
+            break
+    return end
+
+
 def add_landings(casts, everyone, floor):
-    """Give each nanoswarm cast an estimated landing spot, land_x and land_y, moved to the nearest open floor."""
+    """Give nanoswarm and turret casts an estimated spot, land_x and land_y. A turret aimed up with no box ahead gets none."""
     height = floor_heights(everyone)
     for c in casts:
         if c["ability"] == "nanoswarm":
@@ -120,6 +141,8 @@ def add_landings(casts, everyone, floor):
                 col, row = min(floor, key=lambda f: math.dist(((f[0] + .5) * GRID, (f[1] + .5) * GRID), (x, y)))
                 x, y = (col + .5) * GRID, (row + .5) * GRID
             c["land_x"], c["land_y"] = x, y
+        elif c["ability"] == "turret" and (spot := place_turret(c, height, floor)):
+            c["land_x"], c["land_y"] = spot
 
 
 def effects(casts, hits, ability):
@@ -168,10 +191,14 @@ def check():
     spread = heat({(-450, -8200): [1]}, floor)
     assert max(spread, key=spread.get) in {(-18 + i, -328 + j) for i in (-1, 0) for j in (-1, 0)}
     assert not any(area("haven", c * GRID, r * GRID) == "Mid Doors" for c, r in spread)  # the barrier stops it
-    aimed = [{"game_id": "g", "round": str(i), "occurred_at": "a", "x": -430, "y": -8190, "ability": "turret", "seconds": -5,
-              "view_x": .6, "view_y": -.7, "view_z": -.36} for i in range(10)]
-    assert [(a["room"], a["rounds"]) for a in turret_aims(aimed, floor)] == [("C Garage", 10)]
-    assert not turret_aims(aimed[:9], floor)  # too few rounds to draw
+    aimed = {"x": -430, "y": -8190, "z": 0, "view_x": .6, "view_y": -.7, "view_z": -.36}
+    x, y = place_turret(aimed, lambda x, y, unknown: 0, floor)
+    assert haven_area(x, y) == "C Garage" and 280 < math.dist((x, y), (-430, -8190)) < 330  # 1.2 m down at this aim
+    assert place_turret(aimed | {"view_z": .4}, None, floor) is None  # aimed up, no box there
+    x, y = place_turret({"x": 2497, "y": -8569, "z": 400, "view_x": .89, "view_y": .38, "view_z": .26}, None, floor)
+    assert 2720 <= x <= 2920 and -8500 <= y <= -8330  # on a box, seen on the VOD of 2934574 map 5, round 12
+    assert usual_spots({(6250, -9200): range(9), (6300, -9200): [9], (1900, -8950): range(9)}) == [
+        {"room": "A Site", "rounds": 10, "at": [6250, -9200]}]  # B Site has too few rounds to mark
     here = lambda x, y: x
 
     def c(rnd, at, x, ability="turret", seconds=-5):
