@@ -1,0 +1,228 @@
+"""Count FlyQuest Red's Killjoy setup on Haven defence by room, and turn the spots into smooth heat.
+
+Needs `python analysis/parse_match.py all` first.
+"""
+import csv
+import math
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+from datetime import datetime
+from functools import partial
+
+from callouts import area
+from haven_outline import BARRIERS, BOXES, OUTLINE, WALLS
+from landing import bursts, centre, floor_heights, land
+from parse_match import FLYQUEST_RED, OUT, read_rounds
+from pick import maps
+
+haven_area = partial(area, "haven")
+GRID = 25  # heat cell, in cm
+BLUR = 150  # how far one spot spreads, in cm
+LANDING_BLUR = 300  # wider, as an estimated landing is off by about 5 m
+EYE = 120  # assumed aim height above the floor, in cm; the feed does not give it
+KEEP = {"turret": 1, "alarmbot": 1, "nanoswarm": 2}  # how many can be out at once
+
+
+def open_floor():
+    """Return the grid cells a player can stand in before the round. Walls and barriers are left out."""
+    edges = [(a, b) for loop in OUTLINE for a, b in zip(loop, loop[1:] + loop[:1])]
+    ys = [y for (_, y), _ in edges]
+    cells = set()
+    for row in range(min(ys) // GRID, max(ys) // GRID + 1):
+        y = (row + .5) * GRID
+        cross = sorted(x0 + (y - y0) * (x1 - x0) / (y1 - y0) for (x0, y0), (x1, y1) in edges if (y0 <= y) != (y1 <= y))
+        for left, right in zip(cross[::2], cross[1::2]):
+            cells.update((col, row) for col in range(math.ceil(left / GRID - .5), math.floor(right / GRID - .5) + 1))
+    for (x0, y0), (x1, y1) in WALLS + BARRIERS:
+        steps = max(1, round(math.dist((x0, y0), (x1, y1)) / 10))
+        for i in range(steps + 1):
+            cells.discard((int((x0 + (x1 - x0) * i / steps) // GRID), int((y0 + (y1 - y0) * i / steps) // GRID)))
+    return cells
+
+
+def heat(places, floor, blur=BLUR):
+    """Blur {(x, y): rounds} into {cell: weight}. Heat only reaches cells with a clear line to the spot."""
+    out = {}
+    reach = round(2.5 * blur / GRID)
+    for (x, y), rounds in places.items():
+        col, row = int(x // GRID), int(y // GRID)
+        for c in range(col - reach, col + reach + 1):
+            for r in range(row - reach, row + reach + 1):
+                dx, dy = (c + .5) * GRID - x, (r + .5) * GRID - y
+                far = math.hypot(dx, dy)
+                if far > 2.5 * blur or (c, r) not in floor:
+                    continue
+                # the first 50 cm is skipped, as players lean right on walls and barriers
+                if all((int((x + dx * d / far) // GRID), int((y + dy * d / far) // GRID)) in floor
+                       for d in range(50, int(far), GRID)):
+                    out[c, r] = out.get((c, r), 0) + len(rounds) * math.exp(-far ** 2 / (2 * blur ** 2))
+    return out
+
+
+def last_casts(casts, ability):
+    """Return {(game_id, round): [cast, ...]}, the last placements of each buy phase."""
+    by_round = {}
+    for c in sorted(casts, key=lambda c: c["occurred_at"]):
+        if c["ability"] == ability and float(c["seconds"]) < 0 and c["x"]:
+            by_round.setdefault((c["game_id"], c["round"]), []).append(c)
+    return {key: found[-KEEP[ability]:] for key, found in by_round.items()}
+
+
+def rounds_at(casts, ability, place, at=("x", "y")):
+    """Return {place: [(game_id, round), ...]}. `at` names the columns: where the player stood, or land_x and land_y."""
+    places = {}
+    for key, found in last_casts(casts, ability).items():
+        for p in {place(float(c[at[0]]), float(c[at[1]])) for c in found if at[0] in c}:
+            places.setdefault(p, []).append(key)
+    return places
+
+
+def rounds_per_place(casts, ability, place):
+    return Counter({p: len(rounds) for p, rounds in rounds_at(casts, ability, place).items()})
+
+
+def usual_spots(places):
+    """Return the busiest spot of each room, if 10 or more rounds fall within 1.5 m of it."""
+    rooms, usual = {}, []
+    for p, rounds in places.items():
+        rooms.setdefault(haven_area(*p), {})[p] = len(rounds)
+    for room, spots in rooms.items():
+        near = {p: sum(n for q, n in spots.items() if math.dist(p, q) <= 150) for p in spots}
+        best = max(near, key=near.get)
+        if near[best] >= 10:
+            # rounded to 50 cm, so the page holds no exact positions
+            usual.append({"room": room, "rounds": near[best], "at": [round(v / 50) * 50 for v in best]})
+    return usual
+
+
+def box_ahead(x, y, dx, dy):
+    """Return a point 50 cm onto the first box within 5 m along the aim, or its middle if it is thin."""
+    found = []
+    for box in BOXES:
+        hits = []
+        for (x0, y0), (x1, y1) in zip(box, box[1:] + box[:1]):
+            side = dx * (y1 - y0) - dy * (x1 - x0)
+            if side:
+                far = ((x0 - x) * (y1 - y0) - (y0 - y) * (x1 - x0)) / side
+                along = ((x0 - x) * dy - (y0 - y) * dx) / side
+                if far >= 0 and 0 <= along <= 1:
+                    hits.append(far)
+        if hits and min(hits) <= 500:
+            found.append((min(hits), min(50, (max(hits) - min(hits)) / 2)))
+    if found:
+        far = sum(min(found))
+        return x + dx * far, y + dy * far
+
+
+def place_turret(cast, height, floor):
+    """Follow the aim to the floor, stopping at walls and barriers. Aimed up, it goes on the box ahead, or None if there is none."""
+    x, y, z, vx, vy, vz = (float(cast[k]) for k in ("x", "y", "z", "view_x", "view_y", "view_z"))
+    flat = math.hypot(vx, vy)
+    if vz >= 0:
+        return box_ahead(x, y, vx / flat, vy / flat)
+    end = x, y
+    for far in range(0, 3000, 10):
+        step = x + vx / flat * far, y + vy / flat * far
+        if far > 50 and (int(step[0] // GRID), int(step[1] // GRID)) not in floor:
+            break
+        end = step
+        if z + EYE + far * vz / flat <= height(*step, z):
+            break
+    return end
+
+
+def add_landings(casts, everyone, floor):
+    """Give nanoswarm and turret casts an estimated spot, land_x and land_y. A turret aimed up with no box ahead gets none."""
+    height = floor_heights(everyone)
+    for c in casts:
+        if c["ability"] == "nanoswarm":
+            x, y = land(c, height)
+            if (int(x // GRID), int(y // GRID)) not in floor:
+                col, row = min(floor, key=lambda f: math.dist(((f[0] + .5) * GRID, (f[1] + .5) * GRID), (x, y)))
+                x, y = (col + .5) * GRID, (row + .5) * GRID
+            c["land_x"], c["land_y"] = x, y
+        elif c["ability"] == "turret" and (spot := place_turret(c, height, floor)):
+            c["land_x"], c["land_y"] = spot
+
+
+def effects(casts, hits, ability):
+    """Return [(cast, seconds after the barriers, damage, players hit)] for buy-phase gadgets that did damage."""
+    placed, everything, out = last_casts(casts, ability), {}, []
+    for c in casts:
+        if c["ability"] == ability:
+            everything.setdefault((c["game_id"], c["round"]), []).append(c)
+    for key, found in placed.items():
+        mine = [h for h in hits.get(key, []) if h["gadget"] == ability]
+        for burst in bursts(mine) if ability == "nanoswarm" else [mine] if mine else []:
+            before = sorted((c for c in everything[key] if datetime.fromisoformat(c["occurred_at"]) < burst[0]["at"]),
+                            key=lambda c: c["occurred_at"])[-KEEP[ability]:]
+            at = centre(burst)
+            # with two swarms out, the one that landed nearer did it
+            cast = min(before, key=lambda c: math.dist(at, (c["land_x"], c["land_y"])) if at and "land_x" in c else 0, default=None)
+            if cast in found:  # one placed again after the barriers drop is not part of the setup
+                out.append((cast, burst[0]["live"], sum(h["damage"] for h in burst), len({h["victim"] for h in burst})))
+    return out
+
+
+def load():
+    """Return FlyQuest Red's Killjoy defence casts on Haven, the rounds those cover, and their gadget hits."""
+    casts, rounds, hits = [], {}, {}
+    haven = [g for g in maps if g["map"] == "haven"]
+    with ProcessPoolExecutor(4) as pool:
+        parsed = list(pool.map(read_rounds, [g["series_id"] for g in haven]))
+    for g, games in zip(haven, parsed):
+        with open(OUT / f"casts_{g['series_id']}.csv", newline="", encoding="utf-8") as f:
+            casts += [c for c in csv.DictReader(f) if c["game_id"] == g["game_id"] and c["x"]]
+        for r in games[g["game_id"]]:
+            for p in r["players"].values():
+                if not r["void"] and (p["team_id"], p["side"], p["agent"]) == (FLYQUEST_RED, "defender", "killjoy"):
+                    key = g["game_id"], str(r["number"])
+                    rounds[key] = (p["player"], g["session_valid"])
+                    hits[key] = [h | {"live": (h["at"] - r["live"]).total_seconds()} for h in r["hits"]
+                                 if r["players"][h["by"]]["team_id"] == FLYQUEST_RED and (not r["won"] or h["at"] < r["won"])]
+    killjoy = [c for c in casts if (c["team_id"], c["agent"]) == (FLYQUEST_RED, "killjoy")
+               and (c["game_id"], c["round"]) in rounds and c["after_round"] == "False"]
+    add_landings(killjoy, casts, open_floor())
+    return killjoy, rounds, hits
+
+
+def check():
+    floor = open_floor()
+    spread = heat({(-450, -8200): [1]}, floor)
+    assert max(spread, key=spread.get) in {(-18 + i, -328 + j) for i in (-1, 0) for j in (-1, 0)}
+    assert not any(area("haven", c * GRID, r * GRID) == "Mid Doors" for c, r in spread)  # the barrier stops it
+    aimed = {"x": -430, "y": -8190, "z": 0, "view_x": .6, "view_y": -.7, "view_z": -.36}
+    x, y = place_turret(aimed, lambda x, y, unknown: 0, floor)
+    assert haven_area(x, y) == "C Garage" and 280 < math.dist((x, y), (-430, -8190)) < 330  # 1.2 m down at this aim
+    assert place_turret(aimed | {"view_z": .4}, None, floor) is None  # aimed up, no box there
+    x, y = place_turret({"x": 2497, "y": -8569, "z": 400, "view_x": .89, "view_y": .38, "view_z": .26}, None, floor)
+    assert 2720 <= x <= 2920 and -8500 <= y <= -8330  # on a box, seen on the VOD of 2934574 map 5, round 12
+    assert usual_spots({(6250, -9200): range(9), (6300, -9200): [9], (1900, -8950): range(9)}) == [
+        {"room": "A Site", "rounds": 10, "at": [6250, -9200]}]  # B Site has too few rounds to mark
+    here = lambda x, y: x
+
+    def c(rnd, at, x, ability="turret", seconds=-5):
+        return {"game_id": "g", "round": rnd, "occurred_at": at, "x": x, "y": 0, "ability": ability, "seconds": seconds}
+    casts = [c("1", "a", 0), c("1", "b", 5000), c("2", "a", 5000), c("2", "c", 0, seconds=3)]
+    assert rounds_per_place(casts, "turret", here) == {5000: 2}  # last placement wins, live casts ignored
+    swarms = [c("1", t, x, "nanoswarm") for t, x in (("a", 0), ("b", 5000), ("c", 5000))]
+    assert rounds_per_place(swarms, "nanoswarm", here) == {5000: 1}  # a round counts once per place
+
+
+if __name__ == "__main__":
+    check()
+    killjoy, rounds, hits = load()
+    for ability in ("turret", "nanoswarm"):
+        found = effects(killjoy, hits, ability)
+        print(ability, "did damage in", len({(c["game_id"], c["round"]) for c, *_ in found}), "rounds")
+        for c, at, damage, players in sorted(found, key=lambda f: (f[0]["occurred_at"], f[1])):
+            stood = haven_area(float(c["x"]), float(c["y"]))
+            print(f"   {c['series']} round {c['round']}: {at:.0f}s, {damage} damage, {players} hit, stood {stood}"
+                  + (f", landed {haven_area(c['land_x'], c['land_y'])}" if "land_x" in c else ""))
+    groups = {"all": rounds, "valid only": {k: v for k, v in rounds.items() if v[1] == "True"}}
+    groups |= {name: {k: v for k, v in rounds.items() if v[0] == name} for name in sorted({v[0] for v in rounds.values()})}
+    for label, group in groups.items():
+        print(f"{label}: {len(group)} defence rounds, {len({g for g, _ in group})} maps")
+        casts = [c for c in killjoy if (c["game_id"], c["round"]) in group]
+        for ability in KEEP:
+            print("  ", ability, dict(rounds_per_place(casts, ability, haven_area).most_common()))

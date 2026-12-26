@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { clock, distinct, evidence, facts, headline } from "../src/lib/findings.js";
+import { resolve } from "../src/lib/tools.js";
+
+// Made-up rounds, never match data: this file is public.
+const rounds = (n, match = 0) => Array.from({ length: n }, (_, i) => [match, i + 1]);
+const matches = [{ series: "1", opponent: "Team A", date: "2026-01-02" }, { series: "2", opponent: "Team B", date: "2026-02-03" }];
+const map = { defence: 40, matches };
+
+test("a round with two kills counts once", () => {
+  assert.equal(distinct([[0, 3], [0, 3], [1, 3]]), 2);
+});
+
+test("under 10 rounds is weak, 10 is enough", () => {
+  const of = (n) => facts({ total: 20, areas: [{ name: "X", rounds: rounds(n) }] }, map);
+  assert.equal(of(9).trust.weak, true);
+  assert.equal(of(10).trust.weak, false);
+  assert.deepEqual(of(10).often, { value: "50%", detail: "10 of 20 rounds" });
+});
+
+test("more than two places in the lead means no favourite", () => {
+  const areas = ["X", "Y", "Z"].map((name) => ({ name, rounds: rounds(4) }));
+  assert.match(headline("start", "p", { total: 12, areas }), /^No favourite spot: 4 rounds each from 3 places/);
+  assert.equal(headline("start", "p", { total: 12, areas: areas.slice(1) }), "No clear favourite yet: Y and Z lead with 4 each of 12 rounds.");
+  assert.equal(headline("start", "p", { total: 30, areas: [{ name: "X", rounds: rounds(10) }] }), "p starts most often at X.");
+});
+
+test("no kills in a time window still reads as a sentence", () => {
+  const found = { total: 0, areas: [] };
+  assert.equal(headline("kills", "p", found), "No Operator kills by p in this time.");
+  assert.equal(facts(found, map).often.value, "0%");
+});
+
+test("evidence groups rounds by match and notes damage and repeat kills", () => {
+  const group = { rounds: [[0, 2], [1, 5]], hits: [[1, 5, 30, 45]] };
+  assert.deepEqual(evidence("turret", group, matches).map((m) => m.rounds), [[{ number: 2, note: "" }], [{ number: 5, note: "45 damage at 1:10" }]]);
+  assert.equal(evidence("kills", { rounds: [[0, 2], [0, 2]] }, matches)[0].rounds[0].note, "2 kills");
+});
+
+test("the clock counts down from 1:40 and stops at zero", () => {
+  assert.deepEqual([0, 35, 120].map(clock), ["1:40", "1:05", "0:00"]);
+});
+
+test("a choice the map does not have falls back to one it has", () => {
+  const views = { start: { someone: { "Any time": { total: 1, areas: [] } } } };
+  const now = resolve(views, { tool: "turret", view: "placed", player: "nobody", time: "60s+" });
+  assert.deepEqual([now.tool.id, now.mode.view, now.player, now.time], ["operator", "start", "someone", "Any time"]);
+});

@@ -1,0 +1,27 @@
+.choice > p {
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--soft);
+}
+.choice > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.choice button {
+  min-height: 44px;
+  padding: 0.375rem 1.125rem;
+  border: 1px solid var(--control);
+  border-radius: var(--pill);
+  background-color: var(--page);
+  color: var(--ink);
+  font-weight: 600;
+}
+.choice button:hover {
+  background-color: var(--hover);
+}
+.choice button[aria-pressed="true"] {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #fff;
+}

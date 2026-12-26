@@ -16,6 +16,10 @@ stl-hackathon-2026-grid-starter/
 *.sqlite
 *.duckdb
 
-# Web interface, for later
+# Generated tables and pages: these hold round-level extracts
+out/
+
+# Website. Its data file holds round lists, and the build copies it into dist
 node_modules/
 dist/
+web/public/data/
