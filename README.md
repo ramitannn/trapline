@@ -19,7 +19,6 @@ Choose the map, then what, which moment, who and when.
 | --- | --- |
 | `analysis/` | Python, standard library only. Reads the match files, counts rounds, writes one data file for the website |
 | `web/` | The website: React 19 and Vite 8, plain CSS. `components/<Name>/`, `hooks/`, `lib/` for logic, `styles/` for colours and type |
-| `docs/` | Research and the project checklist |
 | `out/` | Generated tables. Git ignores it |
 
 ## Run it

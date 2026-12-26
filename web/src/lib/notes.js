@@ -18,7 +18,7 @@ export function notesFor(tool, view, player, map) {
     has("start") && player === EVERYONE && "Two players can have an Operator in the same round, so places can add up to more than the total.",
     has("kills") && "Spots show where the player stood when they got a kill. Angles held without a kill are missing, so this is not a full picture of where they wait. Kills after the round was already won are left out.",
     "Place names follow the rooms on the map. Outside the main rooms, the nearest name is used.",
-    !map.plan.barriers.length && "Barriers are not drawn on this map yet, and its places have not been checked on match video.",
+    !map.checked && "Places on this map have not been compared with match video yet.",
     killjoy
       ? `Darker means more rounds. The colour is spread by about ${has("landing") ? 3 : 1.5} metres around each spot and stops at walls. It is scaled to the busiest spot in each finding, so compare findings by their numbers.`
       : "Each dot is a place a player stood. A bigger dot means it happened there more than once.",

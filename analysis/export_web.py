@@ -116,7 +116,8 @@ def build():
         found[name] = {
             "defence": sum(r["map"] == name for r in load_operator("rounds", "defender")),
             "plan": {"outline": plan.OUTLINE, "sites": plan.SITES, "boxes": plan.BOXES, "walls": plan.WALLS,
-                     "barriers": plan.BARRIERS, "rooms": ROOMS[name], "labels": {n: p[0] for n, p in CALLOUTS[name].items()}},
+                     "ledges": getattr(plan, "LEDGES", []), "barriers": plan.BARRIERS, "rooms": ROOMS[name], "labels": {n: p[0] for n, p in CALLOUTS[name].items()}},
+            "checked": name == "haven",  # places compared with match video
             "matches": [{k: m[k] for k in ("series", "opponent", "date")} for m in matches],
             "views": (killjoy_views(matches) if name == "haven" else {}) | operator_views(name, matches)}
     return {"team": "FlyQuest Red", "grid": GRID, "maps": found}

@@ -54,7 +54,7 @@ export default function MapView({ id, plan, grid, view, found, picked, onPick })
           />
         ))}
         <g className="quiet">
-          <path className="box" d={lines(plan.boxes, "Z")} />
+          <path className="box" d={lines(plan.boxes, "Z") + lines(plan.ledges)} />
           {heat && <image href={heat} x={found.heat.x} y={found.heat.y} width={found.heat.wide * grid} height={found.heat.high * grid} preserveAspectRatio="none" clipPath="url(#floor)" />}
           <path className="wall" d={floor + lines(plan.walls)} />
           <path className="barrier" d={lines(plan.barriers)} />
