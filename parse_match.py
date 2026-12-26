@@ -2,7 +2,7 @@
 
 Cast x/y/z is where the player stood, not where the ability landed.
 """
-import csv, json, os, pathlib, sys
+import csv, json, math, os, pathlib, sys
 from collections import Counter
 from compression import zstd
 from concurrent.futures import ProcessPoolExecutor
@@ -90,10 +90,18 @@ def snapshot(event, game_id, round_id):
     return {"map": game["map"]["name"], "number": segment["sequenceNumber"], "players": players}
 
 
+def teleported(before, after):
+    """More than 3 m at over 12 m/s, which no player can run: Chamber, Omen, Waylay or a respawn."""
+    moved = math.dist(*[(f["position"]["x"], f["position"]["y"]) for f in (before, after)])
+    return moved > 300 and moved > 1.2 * (after["offset_ms"] - before["offset_ms"])
+
+
 def cast_frame(cast):
     frames = [f for f in (cast["frame_before"], cast["frame_after"]) if f]
     if cast["quality"] == "gap_exceeded":
         return min(frames, key=lambda f: abs(f["offset_ms"]))
+    if len(frames) == 2 and teleported(*frames):
+        return frames[0]  # halfway between the two would be inside a wall
     return cast["interpolated"] or {"position": {}, "view": {}}
 
 
@@ -205,7 +213,15 @@ def main(series):
         assert (len(counts), sum(counts.values()), in_grid, flyquest, len(kills)) == (5, 103, 3002, 19, 35)
 
 
+def check():
+    frame = lambda x, ms: {"position": {"x": x, "y": 0}, "offset_ms": ms}
+    assert teleported(frame(0, -100), frame(1500, 100))
+    assert not teleported(frame(0, -100), frame(200, 100))  # a dash or a run
+    assert not teleported(frame(0, -500), frame(600, 500))  # far, but over a full second
+
+
 if __name__ == "__main__":
+    check()
     arg = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_SERIES
     if arg == "all":
         from pick import maps
