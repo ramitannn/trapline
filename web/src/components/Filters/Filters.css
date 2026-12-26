@@ -1,0 +1,9 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.875rem 2rem;
+  margin-top: 1rem;
+}
+.filters > p {
+  flex-basis: 100%;
+}

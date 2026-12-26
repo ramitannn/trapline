@@ -1,0 +1,19 @@
+.evidence {
+  padding: 1rem 1.125rem 1.25rem;
+  background: var(--card);
+  border-radius: var(--r);
+}
+.evidence ul {
+  list-style: none;
+}
+.evidence li {
+  margin-top: 0.875rem;
+}
+.evidence h3 {
+  font: 600 1rem/1.35 var(--font);
+}
+.evidence small {
+  margin-left: 0.25rem;
+  font-weight: 400;
+  color: var(--soft);
+}

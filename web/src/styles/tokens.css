@@ -1,0 +1,28 @@
+/* tokens.css - design tokens only. Every colour on the page lives here. */
+
+:root {
+  /* surfaces and text */
+  --board: #dce6e4; /* page */
+  --card: #fff; /* map floor, summary and evidence */
+  --hover: #cddad7;
+  --ink: #17332f;
+  --soft: #48615d; /* secondary text */
+  --line: #a9bdb9;
+
+  /* map */
+  --site: #e3eae8; /* plant areas */
+  --picked: #b9d6f2; /* the room being read */
+  --focus: #0b5fc4; /* keyboard focus, and the usual-spot marker */
+  --barrier: #0a8f7a;
+
+  /* evidence: one hue, light to dark means fewer to more rounds. lib/heat.js holds the same steps */
+  --heat: #a8320a;
+  --ramp: linear-gradient(90deg, #fff3cf, #fbc15e, #e8641b, #a31d0c, #5c0a08);
+
+  /* type */
+  --font: "Segoe UI", system-ui, sans-serif;
+  --font-display: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif;
+
+  --r: 4px;
+  --content: 1240px;
+}

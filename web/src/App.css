@@ -1,0 +1,32 @@
+.page {
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: 1.25rem clamp(1rem, 3vw, 2.5rem) 3rem;
+}
+.board {
+  display: grid;
+  gap: 1.25rem 2.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 1.5rem;
+}
+@media (min-width: 900px) {
+  .board {
+    grid-template: "summary map" auto "places map" auto "evidence map" 1fr / minmax(0, 27rem) minmax(0, 1fr);
+  }
+  .summary {
+    grid-area: summary;
+  }
+  .map {
+    grid-area: map;
+    position: sticky;
+    top: 1rem;
+    align-self: start;
+  }
+  .places {
+    grid-area: places;
+  }
+  .evidence {
+    grid-area: evidence;
+    align-self: start;
+  }
+}

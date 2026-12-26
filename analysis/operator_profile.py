@@ -1,6 +1,6 @@
 """Print who holds FlyQuest Red's Operator, when it kills and from where. Add --rounds to list the rounds behind it.
 
-Needs `python parse_match.py all` first. Positions are known only when a player acts, so quiet holds are not seen.
+Needs `python analysis/parse_match.py all` first. Positions are known only when a player acts, so quiet holds are not seen.
 """
 import csv, sys
 

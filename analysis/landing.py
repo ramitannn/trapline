@@ -1,8 +1,8 @@
 """Estimate where a nanoswarm lands, from where Killjoy stood and aimed.
 
 The feed never records a landing spot. It does record who a swarm hurt and where they were, so the throw curve
-is fitted to those hits. `python landing.py` refits it and prints the error on hits left out of the fit.
-Needs `python parse_match.py all` first.
+is fitted to those hits. `python analysis/landing.py` refits it and prints the error on hits left out of the fit.
+Needs `python analysis/parse_match.py all` first.
 """
 import csv
 import math

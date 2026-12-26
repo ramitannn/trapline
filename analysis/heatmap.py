@@ -1,6 +1,6 @@
 """Count FlyQuest Red's Killjoy setup on Haven defence by room, and turn the spots into smooth heat.
 
-Needs `python parse_match.py all` first.
+Needs `python analysis/parse_match.py all` first.
 """
 import csv
 import math

@@ -1,0 +1,89 @@
+// Turns one finding into plain English. Rounds are counted, never casts, and small samples are called weak.
+import { EVERYONE } from "./tools.js";
+
+export const WEAK = 10;
+
+export const distinct = (rounds) => new Set(rounds.map(String)).size;
+export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+export const percent = (n, total) => `${Math.round((100 * n) / total)}%`;
+export const killsIn = (found) => found.areas.reduce((n, a) => n + a.rounds.length, 0);
+export const day = (iso) => new Date(`${iso}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+
+// Seconds after the barriers drop, as the round clock shows them. Rounds run 1:40.
+export function clock(at) {
+  const left = Math.max(0, 100 - at);
+  return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+}
+
+// The busiest place or places. Two may share the lead; more than two, or under 10 rounds, means no clear favourite.
+export function lead(found) {
+  const best = found.areas.length ? distinct(found.areas[0].rounds) : 0;
+  return { best, places: found.areas.filter((a) => distinct(a.rounds) === best).map((a) => a.name) };
+}
+
+export function headline(view, player, found) {
+  const team = player === EVERYONE;
+  const { best, places } = lead(found);
+  if (!best) return `No Operator kills by ${team ? "anyone" : player} in this time.`;
+  if (places.length > 2) return `No favourite spot: ${plural(best, "round")} each from ${places.length} places.`;
+  const at = places.join(" and ");
+  if (best < WEAK) return `No clear favourite yet: ${at} ${places.length > 1 ? "lead" : "leads"} with ${best}${places.length > 1 ? " each" : ""} of ${plural(found.total, "round")}.`;
+  if (view === "start") return `${team ? "The Operator" : player} starts most often at ${at}.`;
+  if (view === "kills") return `${team ? "Operator kills" : `${player}'s Operator kills`} come most from ${at}.`;
+  const who = team ? "Killjoy" : player;
+  if (view === "placed") return `${who}'s turret most likely sits in ${at}.`;
+  if (view === "landing") return `${who}'s nanoswarm most likely lands at ${at}.`;
+  return `${who} places ${view === "nanoswarm" ? "a" : "the"} ${view} most often from ${at}.`;
+}
+
+// The same three facts for every finding: how often, out of what, and how far to trust it.
+export function facts(view, found, map) {
+  const { best, places } = lead(found);
+  const games = new Set(found.areas.flatMap((a) => a.rounds.map((r) => r[0])));
+  const dates = [...games].map((m) => map.matches[m].date).sort();
+  const span = dates.length > 1 ? `${day(dates[0])} to ${day(dates.at(-1))}` : dates.map(day).join("");
+  const weak = best < WEAK;
+  return {
+    often: best ? { value: percent(best, found.total), detail: `${best} of ${plural(found.total, "round")}${places.length > 1 ? ", each place" : ""}` } : { value: "0%", detail: "No rounds" },
+    sample: { value: plural(found.total, view === "kills" ? "kill round" : view === "start" ? "Operator round" : "round"), detail: games.size ? `${plural(games.size, "match").replace(/matchs$/, "matches")}, ${span}` : "No matches" },
+    trust: { value: weak ? "Weak" : "Enough", weak, detail: weak ? (found.total < WEAK ? "Under 10 rounds in all" : "No place reaches 10 rounds") : "Top place has 10 or more" },
+  };
+}
+
+export function context(view, player, found, map) {
+  const who = player === EVERYONE ? "FlyQuest Red have" : `${player} has`;
+  if (!found.areas.length) return "Choose another time or player.";
+  if (view === "start") return `${who} an Operator at the start of ${found.total} of ${map.defence} defence rounds here.`;
+  if (view === "kills") return `${plural(killsIn(found), "kill")} in ${plural(found.total, "round")}. One round can hold more than one kill.`;
+  const lines = ["Set up before the round starts."];
+  if (found.areas[0].hits) {
+    const hurt = distinct(found.areas.flatMap((a) => a.hits.map((h) => h.slice(0, 2))));
+    lines.push(`It did damage in ${hurt} of ${plural(found.total, "round")}.`);
+  }
+  if (found.unknown?.length) {
+    const lost = found.unknown.reduce((sum, u) => sum + u[1], 0);
+    lines.push(`${plural(lost, "round")} could not be placed: ${found.unknown.map(([room, n]) => `${n} cast from ${room}`).join(", ")}.`);
+  }
+  return lines.join(" ");
+}
+
+// One place's rounds, grouped by match, with what happened in each round.
+export function evidence(view, group, matches) {
+  const extra = new Map();
+  for (const [m, r, at, damage] of group.hits || []) {
+    const key = `${m},${r}`;
+    extra.set(key, [...(extra.get(key) || []), `${damage} damage at ${clock(at)}`]);
+  }
+  const byMatch = new Map();
+  for (const [m, r] of group.rounds) {
+    if (!byMatch.has(m)) byMatch.set(m, new Map());
+    byMatch.get(m).set(r, (byMatch.get(m).get(r) || 0) + 1);
+  }
+  return [...byMatch].map(([m, rounds]) => ({
+    ...matches[m],
+    rounds: [...rounds].map(([number, times]) => ({
+      number,
+      note: extra.get(`${m},${number}`)?.join(" and ") || (view === "kills" && times > 1 ? `${times} kills` : ""),
+    })),
+  }));
+}

@@ -19,6 +19,7 @@ stl-hackathon-2026-grid-starter/
 # Generated tables and pages: these hold round-level extracts
 out/
 
-# Web interface, for later
+# Website. Its data file holds round lists, and the build copies it into dist
 node_modules/
 dist/
+web/public/data/
