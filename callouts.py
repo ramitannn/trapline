@@ -1,10 +1,10 @@
-"""Name the callout nearest a feed position (cm). Edges are approximate: this is nearest point, not room walls."""
+"""Name the place a feed position (cm) is in: its room where we have the walls, else the nearest callout."""
 
 # Fitted to callout maps. The first point is the callout's label; a further one covers a part of the room nearer to
 # another room's label.
 CALLOUTS = {
     "haven": {
-        "A Site": [(6250, -9200), (6050, -8600)], "A Tower": [(6550, -10250)], "A Link": [(3900, -9350)],
+        "A Site": [(6250, -9200)], "A Tower": [(6550, -10250)], "A Link": [(3900, -9350)],
         "A Sewer": [(3450, -7950)], "A Long": [(6000, -6750)], "A Lobby": [(3650, -6200)],
         "A Garden": [(3300, -4450)], "B Site": [(1900, -8950)], "B Back": [(1900, -10450)],
         "C Site": [(-2250, -8900)], "C Link": [(-200, -10200)], "C Window": [(100, -8850)],
@@ -23,17 +23,34 @@ CALLOUTS = {
         "Attacker Spawn": [(1900, 50)]}
 }
 
+# Left, top, right, bottom of the rooms inside the Haven walls. These win over the nearest label.
+# The passage from C Site to C Garage counts as C Garage.
+ROOMS = {"haven": {
+    "A Site": [(5910, -10200, 7450, -8410), (4820, -11040, 5910, -8410), (5260, -8900, 6980, -7550)],
+    "A Tower": [(6120, -11740, 7220, -10220)],
+    "A Link": [(2940, -11220, 4620, -8900)],
+    "B Site": [(910, -10330, 2940, -8200)],
+    "B Back": [(1490, -10930, 2350, -10330)],
+    "C Link": [(-680, -10110, 910, -9320)],
+    "C Window": [(-620, -9320, 760, -8790)],
+    "C Garage": [(-410, -8790, 760, -7260), (-1400, -8540, -410, -8090)],
+    "C Site": [(-3720, -10440, -1400, -7760)],
+}}
+
 
 def area(map_name, x, y):
-    """Return the nearest callout, or "" for a map without callouts."""
+    """Return the place name, or "" for a map without callouts."""
+    for name, rooms in ROOMS.get(map_name, {}).items():
+        if any(x0 <= x <= x1 and y0 <= y <= y1 for x0, y0, x1, y1 in rooms):
+            return name
     points = [(name, p) for name, spots in CALLOUTS.get(map_name, {}).items() for p in spots]
     return min(points, key=lambda n: (n[1][0] - x) ** 2 + (n[1][1] - y) ** 2)[0] if points else ""
 
 
 def check():
     # Player spots checked against the VOD of series 2934574, map 5
-    checked = [(6575, -7853), (5550, -7997), (-2239, -5652)]
-    assert [area("haven", *p) for p in checked] == ["A Site", "A Site", "C Long"]
+    checked = [(6575, -7853), (5550, -7997), (-2239, -5652), (-437, -8171), (2280, -8861), (-2664, -8677), (2497, -8569)]
+    assert [area("haven", *p) for p in checked] == ["A Site", "A Site", "C Long", "C Garage", "B Site", "C Site", "B Site"]
     assert area("bind", 0, 0) == ""
 
 

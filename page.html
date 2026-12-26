@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlyQuest Red on Haven defence</title>
+<style>
+:root {
+  --board: #dce6e4; --floor: #fff; --ink: #17332f; --soft: #48615d; --line: #a9bdb9;
+  --heat: #a8320a; --hold: #0a8f7a; --site: #cfdcd9;
+  --display: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--board); color: var(--ink); font: 1rem/1.5 "Segoe UI", system-ui, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 1.25rem clamp(1rem, 3vw, 2.5rem) 3rem; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+h1 { font: 600 1.125rem/1.3 var(--display); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid #0b5fc4; outline-offset: 2px; }
+.switch { display: flex; flex-wrap: wrap; gap: .375rem; }
+.switch button { min-height: 44px; padding: .375rem .875rem; border: 1.5px solid var(--ink); border-radius: 4px; background: transparent; }
+.switch button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.switch small { display: block; font-size: .8125rem; line-height: 1.2; }
+#views { margin: .875rem 0 1.5rem; }
+#views button { font: 600 1.0625rem/1.2 var(--display); }
+.board { display: grid; gap: 1.25rem 2.5rem; grid-template-columns: minmax(0, 1fr); }
+#finding { font: 600 clamp(1.625rem, 1.2rem + 2vw, 2.5rem)/1.12 var(--display); text-wrap: balance; }
+#context { margin-top: .625rem; color: var(--soft); max-width: 60ch; }
+.filter { margin-top: 1rem; }
+.filter p { margin-bottom: .25rem; font-weight: 600; font-size: .9375rem; }
+svg { display: block; width: 100%; height: auto; }
+.room { cursor: pointer; }
+.room:focus { outline: none; }
+.room .area { fill: transparent; }
+.room[aria-pressed="true"] .area { fill: #b9d6f2; }
+.room .plate { fill: #fff; stroke: var(--ink); stroke-width: 28; }
+.room text { font: 600 330px var(--display); text-anchor: middle; fill: var(--ink); }
+.room.weak text { font-size: 235px; font-weight: 400; fill: var(--soft); }
+.room.weak .plate { stroke: var(--soft); stroke-width: 18; stroke-dasharray: 70 45; }
+.room:hover .plate, .room.focus .plate { stroke: #0b5fc4; stroke-width: 70; stroke-dasharray: none; }
+.room[aria-pressed="true"] .plate { fill: var(--ink); }
+.room[aria-pressed="true"] text { fill: #fff; }
+.label { font: 400 235px var(--display); text-anchor: middle; fill: var(--soft); stroke: var(--floor); stroke-width: 80; paint-order: stroke; pointer-events: none; }
+.dot { fill: var(--heat); fill-opacity: .8; stroke: #fff; stroke-width: 25; pointer-events: none; }
+.quiet { pointer-events: none; }
+.aim { fill: none; stroke: #0b5fc4; stroke-width: 75; stroke-linecap: round; stroke-linejoin: round; }
+.aim.halo { stroke: #fff; stroke-width: 165; }
+.key { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: .5rem; font-size: .9375rem; }
+.key span { display: inline-flex; align-items: center; gap: .5rem; }
+.key .ramp { width: 90px; height: 14px; background: linear-gradient(90deg, #fff3cf, #fbc15e, #e8641b, #a31d0c, #5c0a08); }
+.key .one { width: 14px; height: 14px; border-radius: 50%; background: var(--heat); }
+.key .arrow { width: 22px; height: 14px; fill: none; stroke: #0b5fc4; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.key .hold { width: 18px; height: 4px; background: var(--hold); }
+[hidden] { display: none !important; }
+h2 { font: 600 1.25rem/1.25 var(--display); }
+#areas { list-style: none; margin-top: .5rem; }
+#areas button { position: relative; display: grid; grid-template-columns: 1fr auto; width: 100%; min-height: 44px; padding: .375rem .625rem .625rem; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; align-items: center; }
+#areas button:hover { background: #cddad7; }
+#areas button[aria-pressed="true"] { background: #fff; font-weight: 600; }
+#areas .bar { position: absolute; left: .625rem; right: .625rem; bottom: 4px; height: 5px; }
+#areas .bar i { display: block; height: 100%; min-width: 3px; background: var(--heat); }
+#areas .weak .bar i { background: repeating-linear-gradient(135deg, var(--heat) 0 2px, #fff 2px 5px); }
+.tag { font-weight: 400; font-size: .875rem; color: var(--soft); }
+#evidence { background: #fff; padding: 1rem 1.125rem 1.25rem; border-radius: 4px; }
+#evidence h3 { margin-top: .875rem; font-size: 1rem; line-height: 1.35; }
+#evidence .tag { margin-left: .375rem; }
+.notes { margin-top: 2rem; padding-top: 1rem; border-top: 1.5px solid var(--ink); max-width: 75ch; }
+.notes ul { padding-left: 1.125rem; margin-top: .375rem; }
+@media (max-width: 600px) { .room text { font-size: 440px; } .room.weak text { font-size: 360px; } .room.weak .name, .label { display: none; } }
+@media (min-width: 900px) {
+  .board { grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); grid-template-areas: "say map" "list map" "proof map"; grid-template-rows: auto auto 1fr; }
+  .say { grid-area: say; } .map { grid-area: map; position: sticky; top: 1rem; align-self: start; }
+  .list { grid-area: list; } #evidence { grid-area: proof; align-self: start; }
+  .map svg { max-height: calc(100vh - 11rem); }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>FlyQuest Red on Haven, defence</h1>
+  <div id="views" class="switch" role="group" aria-label="What to show"></div>
+  <div class="board">
+    <section class="say">
+      <p id="finding" role="status"></p>
+      <p id="context"></p>
+      <div class="filter"><p id="who">Player</p><div id="players" class="switch" role="group" aria-labelledby="who"></div></div>
+      <div class="filter" id="timebox"><p id="when">Time after the barriers drop</p><div id="times" class="switch" role="group" aria-labelledby="when"></div></div>
+    </section>
+    <section class="map" aria-label="Map of Haven, defenders at the top">
+      <svg id="map" viewBox="-4100 -14150 11750 12650" role="group" aria-label="Rooms on the map. Choose one to see its rounds."></svg>
+      <p class="key"><span id="ramp">Fewer rounds<i class="ramp"></i>More rounds</span><span id="aimkey"><svg class="arrow" viewBox="0 0 22 14" aria-hidden="true"><path d="M2,7H20M14,2L20,7L14,12"/></svg>Estimated aim, not a recorded landing spot</span><span id="one"><i class="one"></i><b id="dotkey" style="font-weight:400"></b></span><span><i class="hold"></i>Defender barrier before the round</span></p>
+    </section>
+    <section class="list"><h2 id="listname"></h2><ul id="areas"></ul></section>
+    <section id="evidence" aria-live="polite"></section>
+  </div>
+  <section class="notes"><h2>How to read this</h2><ul id="notes"></ul></section>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const data = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const VIEWS = { turret: "Turret", alarmbot: "Alarmbot", nanoswarm: "Nanoswarm", landing: "Nanoswarm landing", start: "Operator at round start", kills: "Operator kills" };
+const TIMES = { "Any time": "Any time", "0-20s": "0 to 20s", "20-40s": "20 to 40s", "40-60s": "40 to 60s", "60s+": "After 60s" };
+const WEAK = 10;
+let view = "turret", player, time = "Any time", picked;
+
+function make(tag, attrs = {}, ...kids) {
+  const svg = ["svg", "g", "rect", "circle", "path", "text", "tspan", "defs", "clipPath", "image"].includes(tag);
+  const el = svg ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k.startsWith("on") ? el.addEventListener(k.slice(2), v) : el.setAttribute(k, v);
+  el.append(...kids);
+  return el;
+}
+const distinct = rounds => new Set(rounds.map(String)).size;
+const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const clock = at => { const left = Math.max(0, 100 - at); return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; };  // rounds run 1:40
+const killsIn = found => found.areas.reduce((n, a) => n + a.rounds.length, 0);
+const day = iso => new Date(iso + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+const current = () => view === "kills" ? data.views.kills[player].times[time] : data.views[view][player];
+
+function choices(box, options, chosen, choose) {
+  $(box).replaceChildren(...options.map(([key, label, detail]) => make("button",
+    { type: "button", "data-key": key, "aria-pressed": key === chosen, onclick: () => { choose(key); picked = null; draw(); $(box).querySelector(`[data-key="${CSS.escape(key)}"]`).focus(); } },
+    label, ...(detail ? [make("small", {}, detail)] : []))));
+}
+
+function finding(found) {
+  if (!found.areas.length) return `No Operator kills by ${player === "Everyone" ? "anyone" : player} in this time.`;
+  const best = distinct(found.areas[0].rounds);
+  const top = found.areas.filter(a => distinct(a.rounds) === best).map(a => a.name);
+  const team = player === "Everyone";
+  if (top.length > 2) return `No favourite spot: ${count(best, "round")} each from ${top.length} places.`;
+  const at = top.join(" and "), share = `${best}${top.length > 1 ? " each, out" : ""} of ${found.total}`;
+  if (view === "start") return `${team ? "The Operator" : player} starts at ${at} in ${share} Operator ${found.total === 1 ? "round" : "rounds"}.`;
+  if (view === "kills") return `${team ? "Operator kills come" : `${player}'s Operator kills come`} most from ${at}, in ${share} ${found.total === 1 ? "round" : "rounds"} with a kill.`;
+  if (view === "landing") return `Estimated: ${team ? "Killjoy" : player}'s nanoswarm lands at ${at} in ${share} rounds.`;
+  return `${team ? "Killjoy" : player} places ${view === "nanoswarm" ? "a" : "the"} ${view} from ${at} in ${share} rounds.`;
+}
+
+function context(found) {
+  if (!found.areas.length) return "Choose another time or player.";
+  const small = found.total < WEAK ? "Weak evidence: under 10 rounds in all. "
+    : distinct(found.areas[0].rounds) < WEAK ? "Weak evidence: no place reaches 10 rounds. " : "";
+  const team = player === "Everyone";
+  if (view === "start") return `${small}${team ? "FlyQuest Red have" : `${player} has`} an Operator at the start of ${found.total} of ${data.defence} defence rounds on Haven.`;
+  if (view === "kills") return `${small}${count(killsIn(found), "kill")} in ${count(found.total, "round")}. One round can hold more than one kill.`;
+  const games = distinct(found.areas.flatMap(a => a.rounds.map(r => r[0])));
+  return `${small}Set up before the round starts. ${found.total} defence rounds on ${count(games, "map")} in 2026${team ? "" : ` with ${player} on Killjoy`}.${found.areas[0].hits ? ` It did damage in ${distinct(found.areas.flatMap(a => a.hits.map(h => h.slice(0, 2))))} of them.` : ""}`;
+}
+
+function notes() {
+  const killjoy = view in { turret: 1, alarmbot: 1, nanoswarm: 1, landing: 1 };
+  return [
+    view === "landing" ? "Landing spots are estimated from where the player stood and aimed. Tested on 25 buy-phase swarms that hurt someone, about half were within 5 metres. Throws that bounce off a wall can be wrong." :
+    killjoy ? "Spots show where the player stood, not where the ability landed." : "Spots show where the player stood.",
+    ...(view === "turret" ? ["The arrow is an estimate from where the player aimed. The data does not record where the turret lands. It is drawn only when 10 or more rounds share one spot and a steady aim."] : []),
+    ...(killjoy ? ["Only the time before the barriers drop is counted. If a gadget was moved, its last spot counts."] : []),
+    ...(view in { nanoswarm: 1, landing: 1 } ? ["Killjoy has two nanoswarms, so one round can count in two places."] : []),
+    ...(view in { turret: 1, nanoswarm: 1, landing: 1 } ? ["Damage is the only effect the data records. A gadget that spots, slows or scares off attackers without hurting them shows no damage, so check those rounds on video."] : []),
+    ...(view === "alarmbot" ? ["The alarmbot does no damage and the data does not record when it goes off, so its effect has to be checked on video."] : []),
+    ...(view === "start" ? ["This is the moment the barriers drop. Players may move straight after."] : []),
+    ...(view === "start" && player === "Everyone" ? ["Two players can have an Operator in the same round, so places can add up to more than the total."] : []),
+    ...(view === "kills" ? ["We only see the player when they get a kill. Angles held without a kill are missing, so this is not a full picture of where they wait.", "Kills after the round was already won are left out."] : []),
+    "Place names follow the rooms on the map. The passage between C Site and C Garage counts as C Garage. Outside the main rooms, the nearest name is used.",
+    killjoy ? `Darker means more rounds. The colour is spread by about ${view === "landing" ? 3 : 1.5} metres around each spot and stops at walls. It is scaled to the busiest spot in each view, so compare views by their numbers.` : "Each dot is a place a player stood. A bigger dot means it happened there more than once.",
+  ];
+}
+
+function pick(kind, i) {
+  picked = [kind, i];
+  document.querySelectorAll("[data-pick]").forEach(el => el.setAttribute("aria-pressed", el.dataset.pick === `${kind}${i}`));
+  const found = current(), group = found[kind][i];
+  if (!group) return $("evidence").replaceChildren(make("p", {}, "No rounds to show."));
+  const n = distinct(group.rounds), byMatch = new Map();
+  for (const [m, r] of group.rounds) {
+    if (!byMatch.has(m)) byMatch.set(m, new Map());
+    byMatch.get(m).set(r, (byMatch.get(m).get(r) || 0) + 1);
+  }
+  const aim = (found.aims || []).find(a => a.room === group.name);
+  const hits = new Map();
+  for (const [m, r, at, damage] of group.hits || []) hits.set(`${m},${r}`, [...(hits.get(`${m},${r}`) || []), `${damage} damage at ${clock(at)}`]);
+  const kills = view === "kills" ? `, ${count(group.rounds.length, "kill")}` : "";
+  $("evidence").replaceChildren(
+    make("h2", {}, group.name),
+    make("p", {}, `${n} of ${count(found.total, "round")}${kills}${n < WEAK ? ". Weak evidence." : ""}`),
+    ...(group.hits ? [make("p", {}, hits.size ? `Did damage in ${hits.size} of these ${count(n, "round")}, ${group.hits.reduce((sum, h) => sum + h[3], 0)} damage in all. Times are the round clock.` : "No damage recorded in these rounds.")] : []),
+    ...(aim ? [make("p", {}, `Estimated: in ${aim.rounds} of these rounds the turret was cast from one spot, mostly with the same aim. It probably sits about ${Math.round(Math.hypot(aim.to[0] - aim.from[0], aim.to[1] - aim.from[1]) / 100)} metres along the arrow.`)] : []),
+    ...[...byMatch].flatMap(([m, rounds]) => {
+      const match = data.matches[m];
+      return [make("h3", {}, `${match.opponent}, ${day(match.date)}`, make("span", { class: "tag" }, `match ${match.series}`)),
+        make("p", {}, `${rounds.size === 1 ? "Round" : "Rounds"} ${[...rounds].map(([r, k]) => hits.has(`${m},${r}`) ? `${r} (${hits.get(`${m},${r}`).join(" and ")})` : k > 1 && view === "kills" ? `${r} (${k} kills)` : r).join(", ")}`)];
+    }));
+}
+
+function show(kind, i) {
+  pick(kind, i);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("evidence").scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+}
+
+const RAMP = [[255, 243, 207], [251, 193, 94], [232, 100, 27], [163, 29, 12], [92, 10, 8]];
+function paint(heat) {
+  const canvas = make("canvas", { width: heat.wide, height: heat.high }), pen = canvas.getContext("2d");
+  const image = pen.createImageData(heat.wide, heat.high), levels = atob(heat.levels);
+  for (let i = 0; i < levels.length; i++) {
+    const t = levels.charCodeAt(i) / 255, at = Math.min(t * 4, 3.999), k = Math.floor(at);
+    for (let c = 0; c < 3; c++) image.data[4 * i + c] = RAMP[k][c] + (RAMP[k + 1][c] - RAMP[k][c]) * (at - k);
+    image.data[4 * i + 3] = 235 * Math.min(1, t * 5);
+  }
+  pen.putImageData(image, 0, 0);
+  return canvas.toDataURL();
+}
+
+// Number plates sit beside the heat, not on it. Other rooms use their own name point.
+const PLATES = { "C Site": [-2700, -10950], "C Garage": [180, -6750], "B Site": [1920, -9780], "A Site": [6660, -9700], "C Link": [130, -10090], "C Window": [70, -9150], "B Back": [1920, -10640] };
+const THIN = { "A Tower": [6550, -10700], "A Garden": [3300, -4950], "A Site": [6500, -9500], "C Garage": [-150, -6800] };
+const NAMES = { "Mid Doors": [350, -5700], "C Garage": [180, -7480] };  // moved off plates and barriers
+
+function drawMap(found) {
+  const line = (points, end = "") => "M" + points.map(p => p.join()).join(" ") + end;
+  const floor = data.outline.map(loop => line(loop, "Z")).join("");
+  const busy = new Set(found.areas.map(a => a.name)), named = Object.fromEntries(data.labels.map(l => [l.name, l]));
+  const rooms = found.areas.map((a, i) => {
+    const n = distinct(a.rounds), weak = n < WEAK, [x, y] = (weak && THIN[a.name]) || PLATES[a.name] || [named[a.name].x, named[a.name].y];
+    const go = () => show("areas", i);
+    const text = weak
+      ? make("text", { x, y, dy: ".35em" }, make("tspan", { class: "name" }, `${a.name} `), `${n}, weak`)
+      : make("text", { x, y }, make("tspan", { x }, a.name), make("tspan", { x, dy: "1.1em" }, `${n} of ${found.total}`));
+    return make("g", { class: weak ? "room weak" : "room", role: "button", tabindex: 0, "data-pick": `areas${i}`, "aria-pressed": false,
+      "aria-label": `${a.name}, ${n} of ${count(found.total, "round")}${weak ? ", weak evidence" : ""}`, onclick: go,
+      onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } } },
+      make("path", { class: "area", "clip-path": "url(#floor)", d: (data.rooms[a.name] || []).map(([a, b, c, d]) => `M${a},${b}H${c}V${d}H${a}Z`).join("") }), text);
+  });
+  const { heat, dots = [], aims = [] } = found;
+  const arrows = aims.map(({ from: [x, y], to: [a, b] }) => {
+    const turn = Math.atan2(b - y, a - x), barb = side => `${a - 150 * Math.cos(turn + side)},${b - 150 * Math.sin(turn + side)}`;
+    return `M${x},${y}L${a},${b}M${barb(.65)}L${a},${b}L${barb(-.65)}`;
+  }).join("");
+  $("map").replaceChildren(
+    make("defs", {}, make("clipPath", { id: "floor" }, make("path", { d: floor, "clip-rule": "evenodd" }))),
+    make("path", { d: floor, fill: "#fff", "fill-rule": "evenodd" }),
+    ...data.sites.map(([a, b, c, d]) => make("rect", { x: a, y: b, width: c - a, height: d - b, fill: "#e3eae8" })),
+    ...rooms,
+    make("g", { class: "quiet" },
+      make("path", { d: data.boxes.map(b => line(b, "Z")).join(""), fill: "none", stroke: "#a9bdb9", "stroke-width": 18 }),
+      ...(heat ? [make("image", { href: paint(heat), x: heat.x, y: heat.y, width: heat.wide * data.grid, height: heat.high * data.grid, preserveAspectRatio: "none", "clip-path": "url(#floor)" })] : []),
+      make("path", { d: floor + data.walls.map(w => line(w)).join(""), fill: "none", stroke: "#17332f", "stroke-width": 38, "stroke-linejoin": "round" }),
+      make("path", { d: data.barriers.map(b => line(b)).join(""), stroke: "#0a8f7a", "stroke-width": 85 }),
+      make("path", { class: "aim halo", d: arrows }), make("path", { class: "aim", d: arrows })),
+    ...data.labels.filter(l => !busy.has(l.name)).map(l => {
+      const [x, y] = NAMES[l.name] || [l.x, l.y];
+      return make("text", { class: "label", x, y, dy: ".35em" }, l.name);
+    }),
+    ...dots.map(([x, y, n]) => make("circle", { class: "dot", cx: x, cy: y, r: 95 * Math.sqrt(n) })));
+  // plates go on top of the heat, so each room's text moves into a second layer that shares its click
+  rooms.forEach(room => {
+    const text = room.querySelector("text"), box = text.getBBox(), pad = 90;
+    const top = make("g", { class: room.getAttribute("class"), "data-pick": room.dataset.pick, "aria-hidden": true, onclick: () => room.dispatchEvent(new Event("click")) },
+      make("rect", { class: "plate", x: box.x - pad, y: box.y - pad / 2, width: box.width + 2 * pad, height: box.height + pad, rx: 70 }), text);
+    room.addEventListener("focus", () => top.classList.toggle("focus", room.matches(":focus-visible")));
+    room.addEventListener("blur", () => top.classList.remove("focus"));
+    $("map").append(top);
+  });
+  $("ramp").hidden = !heat;
+  $("one").hidden = !!heat;
+  $("aimkey").hidden = !aims.length;
+  $("dotkey").textContent = view === "kills" ? "One Operator kill" : "One round start";
+}
+
+function draw() {
+  const people = data.views[view];
+  if (!people[player]) player = Object.keys(people)[0];
+  choices("views", Object.entries(VIEWS), view, key => { if ((key in { start: 1, kills: 1 }) !== (view in { start: 1, kills: 1 })) player = null; view = key; time = "Any time"; });
+  choices("players", Object.entries(people).map(([p, g]) => [p, p, count((g.times ? g.times["Any time"] : g).total, "round")]), player, key => { player = key; });
+  $("timebox").hidden = view !== "kills";
+  if (view === "kills") choices("times", Object.entries(people[player].times).map(([t, g]) => [t, TIMES[t], count(killsIn(g), "kill")]), time, key => { time = key; });
+  const found = current();
+  $("listname").textContent = view === "landing" ? "Where it probably landed" : "Where they stood";
+  $("finding").textContent = finding(found);
+  $("context").textContent = context(found);
+  drawMap(found);
+  $("areas").replaceChildren(...found.areas.map((a, i) => {
+    const n = distinct(a.rounds), weak = n < WEAK;
+    return make("li", {}, make("button", { type: "button", class: weak ? "weak" : "", "data-pick": `areas${i}`, onclick: () => show("areas", i) },
+      make("span", {}, a.name, ...(weak ? [make("span", { class: "tag" }, "  weak evidence")] : [])),
+      make("span", {}, `${n} of ${found.total}`),
+      make("span", { class: "bar" }, make("i", { style: `width:${100 * n / found.total}%` }))));
+  }));
+  $("notes").replaceChildren(...notes().map(n => make("li", {}, n)));
+  pick(...(picked || ["areas", 0]));
+}
+matchMedia("(max-width: 600px)").addEventListener("change", draw);
+draw();
+</script>
+</body>
+</html>

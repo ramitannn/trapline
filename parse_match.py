@@ -14,6 +14,7 @@ DEFAULT_SERIES = "2934574"
 FLYQUEST_RED = "52324"
 # Split in series 2934546: the lobby was remade at half time. The feed cancels the first half, then restarts
 # with a fake round 1, so its rounds 2 to 12 are really 13 to 23. Checked against vlr.gg/669914.
+GADGETS = {"turret", "nanoswarm"}  # the Killjoy gadgets that do damage, as the feed names them
 REMADE_MAP = "047b135b-e4a5-471f-911b-ff5195017a2d"
 
 
@@ -35,7 +36,7 @@ def read_rounds(series):
             elif kind == "game-started-round":
                 games.setdefault(event["actor"]["id"], []).append(
                     {"id": event["target"]["id"], "start": at, "live": None, "won": None, "planted": None,
-                     "void": False, "operators": [], "kills": []}
+                     "void": False, "operators": [], "kills": [], "hits": []}
                     | snapshot(event, event["actor"]["id"], event["target"]["id"]))
             elif kind == "game-!started-round":
                 attempts = [r for r in games[event["actor"]["id"]] if r["id"] == event["target"]["id"]]
@@ -51,6 +52,13 @@ def read_rounds(series):
                 current["won"] = at if kind == "team-won-round" else None
             elif kind == "player-completed-plantBomb":
                 games[event["seriesStateDelta"]["games"][0]["id"]][-1]["planted"] = at
+            elif kind == "player-damaged-player":
+                sources = event["actor"]["stateDelta"].get("round", {}).get("damageDealtSources") or []
+                for name, damage in ((s["source"]["name"], s["damageAmount"]) for s in sources):
+                    if name in GADGETS:
+                        games[event["seriesStateDelta"]["games"][0]["id"]][-1]["hits"].append({
+                            "at": at, "gadget": name, "damage": damage, "by": event["actor"]["id"],
+                            "victim": event["target"]["id"], "to": event["target"]["state"]["game"].get("position") or {}})
             elif kind == "player-killed-player":
                 killer, victim = event["actor"], event["target"]
                 games[event["seriesStateDelta"]["games"][0]["id"]][-1]["kills"].append({
