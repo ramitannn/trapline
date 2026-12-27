@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { clock, context, distinct, evidence, facts, headline } from "../src/lib/findings.js";
 import { COUNTERS, countersFor } from "../src/lib/counters.js";
 import { resolve } from "../src/lib/tools.js";
+import { MAX, move, reveal, whole, zoom } from "../src/lib/zoom.js";
 
 // Made-up rounds, never match data: this file is public.
 const rounds = (n, match = 0) => Array.from({ length: n }, (_, i) => [match, i + 1]);
@@ -61,4 +62,15 @@ test("a choice the map does not have falls back to one it has", () => {
   const views = { start: { someone: { "Any time": { total: 1, areas: [] } } } };
   const now = resolve(views, { tool: "turret", view: "placed", player: "nobody", time: "60s+" });
   assert.deepEqual([now.tool.id, now.mode.view, now.player, now.time], ["operator", "start", "someone", "Any time"]);
+});
+
+test("the map zooms at the pointer, stays inside its edges and only jumps to a room out of view", () => {
+  const box = [-100, -200, 400, 200];
+  const near = zoom(box, whole(box), 2, [0, -150]);
+  assert.deepEqual(near, { k: 2, x: -50, y: -175 }); // the pointer was a quarter in, and still is
+  assert.deepEqual(zoom(box, near, 0.1), whole(box));
+  assert.equal(zoom(box, near, 100).k, MAX);
+  assert.deepEqual(move(box, near, 9999, -9999), { k: 2, x: 100, y: -200 });
+  assert.equal(reveal(box, near, [0, -150]), near);
+  assert.deepEqual(reveal(box, near, [290, -10]), { k: 2, x: 100, y: -100 });
 });

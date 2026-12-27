@@ -4,7 +4,7 @@ const PAD = 90;
 
 // A room's number on top of the map. Clicking it is the same as clicking the room; the room itself
 // carries the label for screen readers and the keyboard.
-export default function Plate({ name, n, weak, total, at: [x, y], picked, focused, onPick }) {
+export default function Plate({ name, n, weak, total, picked, focused, onPick }) {
   const text = useRef(null);
   const box = useRef(null);
 
@@ -19,21 +19,21 @@ export default function Plate({ name, n, weak, total, at: [x, y], picked, focuse
     const phone = matchMedia("(max-width: 600px)");
     phone.addEventListener("change", fit);
     return () => phone.removeEventListener("change", fit);
-  }, [name, n, total, x, y]);
+  }, [name, n, total]);
 
   const state = [weak && "weak", picked && "picked", focused && "focus"].filter(Boolean).join(" ");
   return (
     <g className={`plate ${state}`} aria-hidden="true" onClick={() => onPick(name)}>
       <rect ref={box} rx="70" />
       {weak ? (
-        <text ref={text} x={x} y={y} dy=".35em">
+        <text ref={text} dy=".35em">
           <tspan className="plate-name">{name} </tspan>
           {n}
         </text>
       ) : (
-        <text ref={text} x={x} y={y}>
-          <tspan x={x}>{name}</tspan>
-          <tspan x={x} dy="1.1em">
+        <text ref={text}>
+          <tspan x="0">{name}</tspan>
+          <tspan x="0" dy="1.1em">
             {n} of {total}
           </tspan>
         </text>

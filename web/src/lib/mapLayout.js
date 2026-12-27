@@ -17,10 +17,10 @@ export function platePoint(mapId, name, weak, labels) {
   return (weak && thin[name]) || plates[name] || labels[name];
 }
 
-// A box around the floor with room for the walls.
-export function viewBox(outline, margin = 250) {
+// A box around the floor with room for the walls: left, top, width, height.
+export function mapBox(outline, margin = 250) {
   const points = outline.flat();
   const [xs, ys] = [0, 1].map((i) => points.map((p) => p[i]));
   const [left, top] = [Math.min(...xs) - margin, Math.min(...ys) - margin];
-  return [left, top, Math.max(...xs) + margin - left, Math.max(...ys) + margin - top].join(" ");
+  return [left, top, Math.max(...xs) + margin - left, Math.max(...ys) + margin - top];
 }
