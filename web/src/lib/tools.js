@@ -1,6 +1,7 @@
 // What a coach can look at. `view` is the key in scouting.json; a map without that view hides it.
 // To add a gadget: export its views in analysis/export_web.py, then add one entry here.
 export const TOOLS = [
+  { id: "setup", name: "Whole setup", agent: "Killjoy", modes: [{ view: "setup", name: "Whole setup" }] },
   {
     id: "turret",
     name: "Turret",

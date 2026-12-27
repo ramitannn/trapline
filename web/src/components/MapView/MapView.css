@@ -2,8 +2,67 @@
 .map svg {
   width: 100%;
   height: auto;
+  border: 1px solid var(--line);
   border-radius: var(--r);
   background: var(--ground);
+}
+.canvas {
+  position: relative;
+}
+.map svg.zoomed {
+  cursor: grab;
+  touch-action: pinch-zoom; /* one finger moves the map, not the page */
+}
+.map svg.zoomed:active {
+  cursor: grabbing;
+}
+.zoom {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: flex;
+  border: 1px solid var(--control);
+  border-radius: var(--tile);
+  background: var(--page);
+  overflow: hidden;
+}
+.zoom button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  font-weight: 600;
+}
+.zoom button + button {
+  border-left: 1px solid var(--line);
+}
+.zoom button:hover {
+  background: var(--hover);
+}
+.zoom button:focus-visible {
+  outline-offset: -3px;
+}
+.zoom button[aria-disabled="true"] {
+  color: var(--soft);
+  background: var(--ground);
+  cursor: default;
+}
+.hint {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--tile);
+  background: var(--page);
+  font-size: 0.875rem;
+  color: var(--soft);
+  pointer-events: none;
+}
+@media (hover: none), (max-width: 600px) {
+  .hint {
+    display: none;
+  }
 }
 .map .floor {
   fill: var(--card);
@@ -22,24 +81,30 @@
 .map .area[aria-pressed="true"] {
   fill: var(--picked);
 }
+.map .setup-area {
+  fill: var(--picked);
+}
+.map .swarm-area {
+  fill: none;
+}
 .map .quiet {
   pointer-events: none;
 }
 .map .box {
   fill: none;
   stroke: var(--line);
-  stroke-width: 18;
+  stroke-width: calc(18px / var(--k));
 }
 .map .wall {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 38;
+  stroke-width: calc(38px / var(--k));
   stroke-linejoin: round;
 }
 .map .barrier {
   fill: none;
   stroke: var(--barrier);
-  stroke-width: 85;
+  stroke-width: calc(85px / var(--k));
 }
 .map .usual {
   fill: var(--focus);
@@ -64,6 +129,9 @@
 .plate {
   cursor: pointer;
 }
+.plate.static {
+  cursor: default;
+}
 .plate rect {
   fill: var(--card);
   stroke: var(--ink);
@@ -84,6 +152,12 @@
   font-weight: 400;
   fill: var(--soft);
 }
+.plate.lines text {
+  font-size: 270px;
+}
+.plate.lines tspan:first-child {
+  font-weight: 700;
+}
 .plate.picked rect {
   fill: var(--blue);
   stroke: var(--blue);
@@ -91,7 +165,7 @@
 .plate.picked text {
   fill: #fff;
 }
-.plate:hover rect,
+.plate:not(.static):hover rect,
 .plate.focus rect {
   stroke: var(--focus);
   stroke-width: 70;
@@ -153,6 +227,9 @@
   }
   .plate.weak text {
     font-size: 360px;
+  }
+  .plate.lines text {
+    font-size: 320px;
   }
   .plate-name,
   .map .name {

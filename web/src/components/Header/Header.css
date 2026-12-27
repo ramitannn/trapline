@@ -5,6 +5,9 @@
   justify-content: space-between;
   gap: 0.75rem 2rem;
 }
+.header > :first-child {
+  flex: 1 1 20rem;
+}
 .brand {
   font: 700 1rem/1.4 var(--font-display);
   color: var(--blue);

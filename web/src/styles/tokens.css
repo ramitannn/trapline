@@ -1,5 +1,5 @@
 /* tokens.css - design tokens only. Every colour on the page lives here.
-   The look follows cloud9.gg: white page, charcoal panel, sky blue, pill buttons. */
+   White page, charcoal answer panel, sky blue headline, blue for anything chosen. */
 
 :root {
   /* surfaces and text */
@@ -36,6 +36,7 @@
   --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
 
   --r: 12px; /* panels */
+  --tile: 8px; /* buttons inside a panel */
   --pill: 24px; /* buttons and menus */
-  --content: 1280px;
+  --content: 1600px;
 }

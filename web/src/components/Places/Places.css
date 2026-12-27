@@ -44,3 +44,11 @@
 .places .weak i {
   background: repeating-linear-gradient(135deg, var(--heat) 0 2px, transparent 2px 5px);
 }
+.places.setup button > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.places.setup button > span:last-of-type {
+  margin-left: 0.75rem;
+  white-space: nowrap;
+}

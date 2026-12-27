@@ -6,8 +6,8 @@ export default function Places({ mode, found, picked, onPick }) {
   if (!found.areas.length) return null;
   const share = (n) => `${(100 * n) / found.total}%`;
   return (
-    <section className="places">
-      <h2>{mode.view === "landing" ? "Where it probably landed" : mode.view === "placed" ? "Where it probably sits" : "Where they stood"}</h2>
+    <section className={mode.view === "setup" ? "places setup" : "places"}>
+      <h2>{mode.view === "setup" ? "Setups, by where they stood" : mode.view === "landing" ? "Where it probably landed" : mode.view === "placed" ? "Where it probably sits" : "Where they stood"}</h2>
       <ul>
         {found.areas.map((a) => {
           const n = distinct(a.rounds);

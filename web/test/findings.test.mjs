@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clock, context, distinct, evidence, facts, headline } from "../src/lib/findings.js";
+import { clock, context, distinct, evidence, facts, headline, setupMarks } from "../src/lib/findings.js";
 import { COUNTERS, countersFor } from "../src/lib/counters.js";
 import { resolve } from "../src/lib/tools.js";
+import { MAX, move, reveal, whole, zoom } from "../src/lib/zoom.js";
 
 // Made-up rounds, never match data: this file is public.
 const rounds = (n, match = 0) => Array.from({ length: n }, (_, i) => [match, i + 1]);
@@ -25,6 +26,36 @@ test("more than two places in the lead means no favourite", () => {
   assert.match(headline("start", "p", { total: 12, areas }), /^No favourite spot: 4 rounds each from 3 places/);
   assert.equal(headline("start", "p", { total: 12, areas: areas.slice(1) }), "No clear favourite yet: Y and Z lead with 4 each of 12 rounds.");
   assert.equal(headline("start", "p", { total: 30, areas: [{ name: "X", rounds: rounds(10) }] }), "p starts most often at X.");
+});
+
+test("setup headline names a strong favourite and leaves weak or tied wording alone", () => {
+  const found = { total: 20, areas: [{ name: "C Garage turret, B Site alarmbot", rounds: rounds(12) }] };
+  assert.equal(headline("setup", "Everyone", found), "Killjoy's most common setup: C Garage turret, B Site alarmbot.");
+  assert.equal(headline("setup", "Jazzyk1ns", found), "Jazzyk1ns's most common setup: C Garage turret, B Site alarmbot.");
+  assert.equal(headline("setup", "Everyone", { total: 20, areas: [{ ...found.areas[0], rounds: rounds(3) }] }),
+    "No clear favourite yet: C Garage turret, B Site alarmbot leads with 3 of 20 rounds.");
+  assert.equal(headline("setup", "Everyone", { total: 20, areas: [
+    { name: "A setup", rounds: rounds(10) }, { name: "B setup", rounds: rounds(10) },
+  ] }), "Killjoy's most common setups: A setup and B setup.");
+});
+
+test("setup context explains estimated swarm landings", () => {
+  const found = { total: 1, areas: [{ name: "A setup", rounds: rounds(1) }] };
+  assert.equal(context("setup", "Everyone", found, map), "Set up before the round starts. Nanoswarm spots are estimated.");
+});
+
+test("setup map marks combine colocated roles and keep a no-alarmbot setup", () => {
+  assert.deepEqual(setupMarks({
+    rounds: rounds(12), turret: "C Garage", alarmbot: "B Site",
+    swarms: [{ name: "B Site", rounds: rounds(10) }, { name: "C Site", rounds: rounds(3) }],
+  }), [
+    { name: "C Garage", lines: ["Turret"], part: true, n: 12, weak: false },
+    { name: "B Site", lines: ["Alarmbot", "Swarm 10 of 12"], part: true, n: 12, weak: false },
+    { name: "C Site", lines: ["Swarm 3 of 12"], part: false, n: 3, weak: true },
+  ]);
+  assert.deepEqual(setupMarks({ rounds: rounds(5), turret: "C Garage", alarmbot: null, swarms: [] }), [
+    { name: "C Garage", lines: ["Turret"], part: true, n: 5, weak: true },
+  ]);
 });
 
 test("no kills in a time window still reads as a sentence", () => {
@@ -61,4 +92,15 @@ test("a choice the map does not have falls back to one it has", () => {
   const views = { start: { someone: { "Any time": { total: 1, areas: [] } } } };
   const now = resolve(views, { tool: "turret", view: "placed", player: "nobody", time: "60s+" });
   assert.deepEqual([now.tool.id, now.mode.view, now.player, now.time], ["operator", "start", "someone", "Any time"]);
+});
+
+test("the map zooms at the pointer, stays inside its edges and only jumps to a room out of view", () => {
+  const box = [-100, -200, 400, 200];
+  const near = zoom(box, whole(box), 2, [0, -150]);
+  assert.deepEqual(near, { k: 2, x: -50, y: -175 }); // the pointer was a quarter in, and still is
+  assert.deepEqual(zoom(box, near, 0.1), whole(box));
+  assert.equal(zoom(box, near, 100).k, MAX);
+  assert.deepEqual(move(box, near, 9999, -9999), { k: 2, x: 100, y: -200 });
+  assert.equal(reveal(box, near, [0, -150]), near);
+  assert.deepEqual(reveal(box, near, [290, -10]), { k: 2, x: 100, y: -100 });
 });

@@ -1,12 +1,12 @@
 // What the marks mean. Only marks on this map are listed.
-export default function MapKey({ heat, usual, barriers, kills }) {
+export default function MapKey({ heat, usual, barriers, kills, setup }) {
   return (
     <p className="key">
-      {heat ? (
+      {!setup && heat ? (
         <span>
           Fewer rounds <i className="key-ramp" /> More rounds
         </span>
-      ) : (
+      ) : !setup && (
         <span>
           <i className="key-dot" /> {kills ? "One Operator kill" : "One round start"}, bigger if repeated
         </span>
