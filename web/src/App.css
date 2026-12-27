@@ -11,7 +11,10 @@
 }
 @media (min-width: 900px) {
   .board {
-    grid-template: "summary map" auto "places map" auto "evidence map" 1fr / minmax(0, 25rem) minmax(0, 1fr);
+    grid-template: "filters filters" auto "summary map" auto "places map" auto "evidence map" 1fr / minmax(0, 25rem) minmax(0, 1fr);
+  }
+  .filters {
+    grid-area: filters;
   }
   .summary {
     grid-area: summary;
@@ -28,5 +31,47 @@
   .evidence {
     grid-area: evidence;
     align-self: start;
+  }
+}
+/* Wide screens get a workspace: the question on the left, the map in the middle, the proof on the right. */
+@media (min-width: 1200px) {
+  .header,
+  .filters {
+    padding: 1rem 1.125rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+  }
+  .board {
+    gap: 1rem;
+    grid-template: "filters map summary" auto "filters map places" auto "filters map evidence" 1fr / 15rem minmax(0, 1fr) 23rem;
+    margin-top: 1rem;
+  }
+  .filters {
+    position: sticky;
+    top: 1rem;
+    z-index: 1; /* its menus open over the map */
+    align-self: start;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  .filters > p {
+    flex-basis: auto;
+  }
+  .filters .choice > div {
+    display: grid;
+  }
+  .filters .choice:first-child > div {
+    grid-template-columns: 1fr 1fr;
+  }
+  .filters .choice button {
+    width: 100%;
+    padding-inline: 0.625rem;
+    border-radius: var(--tile);
+  }
+  .filters .menu button {
+    text-align: left;
+  }
+  .map svg {
+    max-height: max(480px, calc(100vh - 13rem));
   }
 }

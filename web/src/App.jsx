@@ -12,7 +12,7 @@ import { countersFor } from "./lib/counters.js";
 import { resolve } from "./lib/tools.js";
 import "./App.css";
 
-// Every finding reads in the same order: the answer, the map, the places, then the rounds that prove it.
+// Every finding reads in the same order: the question, the answer, the map, the places, then the rounds that prove it.
 // What the coach asked for lives here; resolve() turns it into something the chosen map has.
 export default function App() {
   const { data, error } = useScouting();
@@ -45,11 +45,11 @@ export default function App() {
 
   return (
     <main className="page">
-      <Header team={data.team} maps={Object.keys(data.maps)} map={asked.map} onMap={(id) => setAsked((was) => ({ map: id, fullBuys: was.fullBuys }))} />
-      <Filters now={now} onAsk={ask} fullBuys={asked.fullBuys} />
+      <Header team={data.team} maps={Object.keys(data.maps)} map={asked.map} onMap={(id) => setAsked((was) => ({ map: id, fullBuys: was.fullBuys }))} fullBuys={asked.fullBuys} onRounds={(fullBuys) => ask({ fullBuys })} />
       <div className="board">
+        <Filters now={now} onAsk={ask} />
         <Summary view={mode.view} estimated={mode.estimated} player={player} found={found} map={map} />
-        <MapView id={asked.map} plan={map.plan} grid={data.grid} view={mode.view} found={found} picked={picked?.name} onPick={pick} />
+        <MapView key={asked.map} id={asked.map} plan={map.plan} grid={data.grid} view={mode.view} found={found} picked={picked?.name} onPick={pick} />
         <Places mode={mode} found={found} picked={picked?.name} onPick={pick} />
         <Evidence ref={proof} view={mode.view} found={found} group={picked} matches={map.matches} />
       </div>
