@@ -10,7 +10,7 @@ from datetime import datetime
 from functools import partial
 
 from callouts import area
-from haven_outline import BARRIERS, BOXES, OUTLINE, WALLS
+from haven_outline import BARRIERS, BOXES, LEDGES, OUTLINE, WALLS
 from landing import bursts, centre, floor_heights, land
 from parse_match import FLYQUEST_RED, OUT, read_rounds
 from pick import maps
@@ -24,7 +24,7 @@ KEEP = {"turret": 1, "alarmbot": 1, "nanoswarm": 2}  # how many can be out at on
 
 
 def open_floor():
-    """Return the grid cells a player can stand in before the round. Walls and barriers are left out."""
+    """Return the grid cells a player can stand in before the round. Walls, ledges and barriers are left out."""
     edges = [(a, b) for loop in OUTLINE for a, b in zip(loop, loop[1:] + loop[:1])]
     ys = [y for (_, y), _ in edges]
     cells = set()
@@ -33,7 +33,7 @@ def open_floor():
         cross = sorted(x0 + (y - y0) * (x1 - x0) / (y1 - y0) for (x0, y0), (x1, y1) in edges if (y0 <= y) != (y1 <= y))
         for left, right in zip(cross[::2], cross[1::2]):
             cells.update((col, row) for col in range(math.ceil(left / GRID - .5), math.floor(right / GRID - .5) + 1))
-    for (x0, y0), (x1, y1) in WALLS + BARRIERS:
+    for (x0, y0), (x1, y1) in WALLS + LEDGES + BARRIERS:
         steps = max(1, round(math.dist((x0, y0), (x1, y1)) / 10))
         for i in range(steps + 1):
             cells.discard((int((x0 + (x1 - x0) * i / steps) // GRID), int((y0 + (y1 - y0) * i / steps) // GRID)))
