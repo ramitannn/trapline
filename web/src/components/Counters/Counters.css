@@ -1,0 +1,35 @@
+.counters {
+  margin-top: 2rem;
+}
+.counters ul {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  margin-top: 1rem;
+  list-style: none;
+}
+.counters li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 1.125rem;
+  background: var(--ground);
+  border-radius: var(--r);
+}
+.counters h3 {
+  font-size: 1.0625rem;
+}
+.counters button {
+  min-height: 44px;
+  margin-top: auto;
+  padding: 0 1rem;
+  align-self: flex-start;
+  border: 1px solid var(--control);
+  border-radius: var(--pill);
+  background: var(--page);
+  color: var(--blue);
+  font-weight: 600;
+}
+.counters button:hover {
+  background: var(--hover);
+}

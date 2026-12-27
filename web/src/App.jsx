@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import Counters from "./components/Counters/Counters.jsx";
 import Evidence from "./components/Evidence/Evidence.jsx";
 import Filters from "./components/Filters/Filters.jsx";
 import Header from "./components/Header/Header.jsx";
@@ -7,6 +8,7 @@ import Notes from "./components/Notes/Notes.jsx";
 import Places from "./components/Places/Places.jsx";
 import Summary from "./components/Summary/Summary.jsx";
 import { useScouting } from "./hooks/useScouting.js";
+import { countersFor } from "./lib/counters.js";
 import { resolve } from "./lib/tools.js";
 import "./App.css";
 
@@ -34,11 +36,12 @@ export default function App() {
 
   // A new question starts at its own top place, not at the last one read.
   const ask = (change) => setAsked((was) => ({ ...was, place: null, ...change }));
-  const pick = (place) => {
-    setAsked((was) => ({ ...was, place }));
+  const show = (change) => {
+    setAsked((was) => ({ ...was, ...change }));
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     proof.current?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
   };
+  const pick = (place) => show({ place });
 
   return (
     <main className="page">
@@ -50,6 +53,7 @@ export default function App() {
         <Places mode={mode} found={found} picked={picked?.name} onPick={pick} />
         <Evidence ref={proof} view={mode.view} found={found} group={picked} matches={map.matches} />
       </div>
+      <Counters cards={countersFor(asked.map, map.views)} onOpen={({ tool, view, player, place }) => show({ tool, view, player, place, time: null })} />
       <Notes tool={now.tool} view={mode.view} player={player} map={map} />
     </main>
   );
