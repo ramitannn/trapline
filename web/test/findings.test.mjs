@@ -94,13 +94,13 @@ test("a choice the map does not have falls back to one it has", () => {
   assert.deepEqual([now.tool.id, now.mode.view, now.player, now.time], ["operator", "start", "someone", "Any time"]);
 });
 
-test("the map zooms at the pointer, stays inside its edges and only jumps to a room out of view", () => {
+test("the map zooms at the pointer, cannot be dragged out of sight and only jumps to a room out of view", () => {
   const box = [-100, -200, 400, 200];
   const near = zoom(box, whole(box), 2, [0, -150]);
   assert.deepEqual(near, { k: 2, x: -50, y: -175 }); // the pointer was a quarter in, and still is
   assert.deepEqual(zoom(box, near, 0.1), whole(box));
   assert.equal(zoom(box, near, 100).k, MAX);
-  assert.deepEqual(move(box, near, 9999, -9999), { k: 2, x: 100, y: -200 });
+  assert.deepEqual(move(box, near, 9999, -9999), { k: 2, x: 200, y: -250 });
   assert.equal(reveal(box, near, [0, -150]), near);
-  assert.deepEqual(reveal(box, near, [290, -10]), { k: 2, x: 100, y: -100 });
+  assert.deepEqual(reveal(box, near, [290, -10]), { k: 2, x: 190, y: -60 });
 });

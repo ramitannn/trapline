@@ -102,7 +102,7 @@ export default function MapView({ id, plan, grid, view, found, picked, onPick })
             </g>
           ))}
         </svg>
-        <p className="hint">Ctrl + scroll to zoom, drag to move</p>
+        <p className="hint">Scroll to zoom, drag to move</p>
         <ZoomButtons k={at.k} {...zoom} />
       </div>
       <MapKey heat={!!heat} usual={usual.length > 0} barriers={plan.barriers.length > 0} kills={view === "kills"} setup={setupMode} />

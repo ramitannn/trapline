@@ -3,17 +3,20 @@ export const MAX = 6;
 
 const between = (low, n, high) => Math.min(high, Math.max(low, n));
 
-// Keeps the view on the map, whatever was asked for.
+// Keeps the middle of the view on the map, so it can be dragged at any zoom but never lost.
 function fit([left, top, wide, high], { k, x, y }) {
-  return { k, x: between(left, x, left + wide - wide / k), y: between(top, y, top + high - high / k) };
+  const [halfWide, halfHigh] = [wide / k / 2, high / k / 2];
+  return { k, x: between(left - halfWide, x, left + wide - halfWide), y: between(top - halfHigh, y, top + high - halfHigh) };
 }
 
 export const whole = ([x, y]) => ({ k: 1, x, y });
 export const move = (box, view, dx, dy) => fit(box, { ...view, x: view.x + dx, y: view.y + dy });
 
 // Zooms by `times` and keeps the point under the pointer where it is. Without a point, the middle stays put.
+// Zooming all the way out brings the whole map back into place.
 export function zoom(box, view, times, at) {
   const k = between(1, view.k * times, MAX);
+  if (k === 1) return whole(box);
   const [px, py] = at || [view.x + box[2] / view.k / 2, view.y + box[3] / view.k / 2];
   return fit(box, { k, x: px - ((px - view.x) * view.k) / k, y: py - ((py - view.y) * view.k) / k });
 }
