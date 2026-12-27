@@ -31,9 +31,37 @@ export function headline(view, player, found) {
   if (view === "start") return `${team ? "The Operator" : player} starts most often at ${at}.`;
   if (view === "kills") return `${team ? "Operator kills" : `${player}'s Operator kills`} come most from ${at}.`;
   const who = team ? "Killjoy" : player;
+  if (view === "setup") return `${who}'s most common ${places.length > 1 ? "setups" : "setup"}: ${at}.`;
   if (view === "placed") return `${who}'s turret most likely sits in ${at}.`;
   if (view === "landing") return `${who}'s nanoswarm most likely lands at ${at}.`;
   return `${who} places ${view === "nanoswarm" ? "a" : "the"} ${view} most often from ${at}.`;
+}
+
+// What the map draws for one setup: a mark per room. `part` is a turret or alarmbot room; the others only had a swarm land there.
+export function setupMarks(setup) {
+  if (!setup) return [];
+  const total = distinct(setup.rounds);
+  const rooms = new Map();
+  const add = (name, line, count, setupPart = false) => {
+    const mark = rooms.get(name) || { lines: [], count: 0, setupPart: false };
+    mark.lines.push(line);
+    mark.count = Math.max(mark.count, count);
+    mark.setupPart = mark.setupPart || setupPart;
+    rooms.set(name, mark);
+  };
+  add(setup.turret, "Turret", total, true);
+  if (setup.alarmbot) add(setup.alarmbot, "Alarmbot", total, true);
+  for (const swarm of setup.swarms) {
+    const count = distinct(swarm.rounds);
+    add(swarm.name, `Swarm ${count} of ${total}`, count);
+  }
+  return [...rooms].map(([name, mark]) => ({
+    name,
+    lines: mark.lines,
+    part: mark.setupPart,
+    n: mark.setupPart ? total : mark.count,
+    weak: (mark.setupPart ? total : mark.count) < WEAK,
+  }));
 }
 
 // The same three facts for every finding: how often, out of what, and how far to trust it.
@@ -55,6 +83,7 @@ export function context(view, player, found, map) {
   if (!found.areas.length) return "Choose another time or player.";
   if (view === "start") return `${who} an Operator at the start of ${found.total} of ${map.defence} ${map.fullBuysOnly ? "full buy defence" : "defence"} rounds here.`;
   if (view === "kills") return `${plural(killsIn(found), "kill")} in ${plural(found.total, "round")}. One round can hold more than one kill.`;
+  if (view === "setup") return "Set up before the round starts. Nanoswarm spots are estimated.";
   const lines = ["Set up before the round starts."];
   if (found.areas[0].hits) {
     const hurt = distinct(found.areas.flatMap((a) => a.hits.map((h) => h.slice(0, 2))));

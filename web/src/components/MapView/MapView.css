@@ -81,6 +81,12 @@
 .map .area[aria-pressed="true"] {
   fill: var(--picked);
 }
+.map .setup-area {
+  fill: var(--picked);
+}
+.map .swarm-area {
+  fill: none;
+}
 .map .quiet {
   pointer-events: none;
 }
@@ -123,6 +129,9 @@
 .plate {
   cursor: pointer;
 }
+.plate.static {
+  cursor: default;
+}
 .plate rect {
   fill: var(--card);
   stroke: var(--ink);
@@ -143,6 +152,12 @@
   font-weight: 400;
   fill: var(--soft);
 }
+.plate.lines text {
+  font-size: 270px;
+}
+.plate.lines tspan:first-child {
+  font-weight: 700;
+}
 .plate.picked rect {
   fill: var(--blue);
   stroke: var(--blue);
@@ -150,7 +165,7 @@
 .plate.picked text {
   fill: #fff;
 }
-.plate:hover rect,
+.plate:not(.static):hover rect,
 .plate.focus rect {
   stroke: var(--focus);
   stroke-width: 70;
@@ -212,6 +227,9 @@
   }
   .plate.weak text {
     font-size: 360px;
+  }
+  .plate.lines text {
+    font-size: 320px;
   }
   .plate-name,
   .map .name {

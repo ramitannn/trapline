@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useZoom } from "../../hooks/useZoom.js";
-import { WEAK, distinct, plural } from "../../lib/findings.js";
+import { WEAK, distinct, plural, setupMarks } from "../../lib/findings.js";
 import { paint } from "../../lib/heat.js";
 import { LAYOUT, mapBox, platePoint } from "../../lib/mapLayout.js";
 import MapKey from "./MapKey.jsx";
@@ -12,7 +12,7 @@ const line = (points, end = "") => `M${points.map((p) => p.join()).join(" ")}${e
 const lines = (list, end) => list.map((points) => line(points, end)).join("");
 
 // Every map is drawn the same way up, defenders at the top, from the floor plan in scouting.json.
-// Layers, bottom to top: floor, rooms (they take the clicks), heat, walls, names, dots, number plates.
+// Layers, bottom to top: floor, rooms (except in setup view), heat, walls, names, dots, number plates.
 // Zooming in enlarges the floor and the heat. Text, dots and lines keep their size on screen, so close spots come apart.
 export default function MapView({ id, plan, grid, view, found, picked, onPick }) {
   const [focused, setFocused] = useState(null);
@@ -22,20 +22,22 @@ export default function MapView({ id, plan, grid, view, found, picked, onPick })
   const still = ([x, y]) => `translate(${x} ${y}) scale(${1 / at.k})`;
   const plate = (name, weak) => platePoint(id, name, weak, plan.labels);
   const floor = lines(plan.outline, "Z");
+  const setupMode = view === "setup";
   const { dots = [], usual = [], total } = found;
-  const rooms = found.areas.map((a) => ({ name: a.name, n: distinct(a.rounds) })).map((r) => ({ ...r, weak: r.n < WEAK }));
+  const selected = found.areas.find((a) => a.name === picked) || found.areas[0];
+  const rooms = setupMode ? setupMarks(selected) : found.areas.map((a) => ({ name: a.name, n: distinct(a.rounds) })).map((r) => ({ ...r, weak: r.n < WEAK }));
   const busy = new Set(rooms.map((r) => r.name));
 
   // A place chosen in the list may be outside a zoomed map.
   useEffect(() => {
-    const room = rooms.find((r) => r.name === picked);
+    const room = rooms.find((r) => r.name === picked) || (setupMode && rooms.find((r) => r.lines.includes("Turret")));
     if (room) show(plate(room.name, room.weak));
-  }, [picked]);
+  }, [picked, view]);
 
   return (
     <section className="map" aria-label="Map, defenders at the top">
       <div className="canvas">
-        <svg ref={svg} viewBox={viewBox} className={zoom.canOut ? "zoomed" : undefined} style={{ "--k": at.k }} {...handlers} role="group" aria-label="Rooms on the map. Choose one to see its rounds.">
+        <svg ref={svg} viewBox={viewBox} className={zoom.canOut ? "zoomed" : undefined} style={{ "--k": at.k }} {...handlers} role="group" aria-label={setupMode ? `${selected?.name}. ${rooms.map((r) => `${r.name}: ${r.lines.join(", ")}`).join(". ")}.` : "Rooms on the map. Choose one to see its rounds."}>
           <defs>
             <clipPath id="floor">
               <path d={floor} clipRule="evenodd" />
@@ -47,7 +49,10 @@ export default function MapView({ id, plan, grid, view, found, picked, onPick })
               <rect key={a} className="site" x={a} y={b} width={c - a} height={d - b} />
             ))}
           </g>
-          {rooms.map((r) => (
+          {rooms.map((r) => setupMode ? (
+            <path key={r.name} className={r.part || !r.weak ? "setup-area" : "swarm-area"} clipPath="url(#floor)"
+              d={(plan.rooms[r.name] || []).map(([a, b, c, d]) => `M${a},${b}H${c}V${d}H${a}Z`).join("")} />
+          ) : (
             <path
               key={r.name}
               className="area"
@@ -92,14 +97,15 @@ export default function MapView({ id, plan, grid, view, found, picked, onPick })
           </g>
           {rooms.map((r) => (
             <g key={`${id}${r.name}${r.weak}`} transform={still(plate(r.name, r.weak))}>
-              <Plate {...r} total={total} picked={r.name === picked} focused={r.name === focused} onPick={onPick} />
+              <Plate {...r} total={total} textLines={setupMode && (r.part || !r.weak) ? [r.name, ...r.lines] : undefined} interactive={!setupMode}
+                picked={setupMode ? !r.weak : r.name === picked} focused={r.name === focused} onPick={onPick} />
             </g>
           ))}
         </svg>
         <p className="hint">Ctrl + scroll to zoom, drag to move</p>
         <ZoomButtons k={at.k} {...zoom} />
       </div>
-      <MapKey heat={!!heat} usual={usual.length > 0} barriers={plan.barriers.length > 0} kills={view === "kills"} />
+      <MapKey heat={!!heat} usual={usual.length > 0} barriers={plan.barriers.length > 0} kills={view === "kills"} setup={setupMode} />
     </section>
   );
 }

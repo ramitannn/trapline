@@ -6,7 +6,7 @@
 export const LAYOUT = {
   haven: {
     plates: { "C Site": [-2700, -10950], "C Garage": [180, -6750], "B Site": [1920, -9780], "A Site": [6660, -9700], "C Link": [130, -10090], "C Window": [70, -9150], "B Back": [1920, -10640] },
-    thin: { "A Tower": [6550, -10700], "A Garden": [3300, -4950], "A Site": [6500, -9500], "C Garage": [-150, -6800] },
+    thin: { "A Tower": [6550, -10700], "A Garden": [3300, -4950], "A Site": [6500, -9500], "C Garage": [-150, -6800], "Mid Doors": [350, -5600] },
     names: { "Mid Doors": [350, -5700], "C Garage": [180, -7480] },
   },
   split: { plates: {}, thin: {}, names: { "Mid Top": [2150, -4330], "Mid Mail": [1160, -5070] } },
