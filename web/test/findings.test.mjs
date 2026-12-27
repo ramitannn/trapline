@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { clock, context, distinct, evidence, facts, headline } from "../src/lib/findings.js";
+import { COUNTERS, countersFor } from "../src/lib/counters.js";
 import { resolve } from "../src/lib/tools.js";
 
 // Made-up rounds, never match data: this file is public.
@@ -36,6 +37,14 @@ test("Operator start context names full-buy defence rounds", () => {
   const found = { total: 3, areas: [{ name: "A Site", rounds: rounds(3) }] };
   assert.equal(context("start", "edith", found, { defence: 72, fullBuysOnly: true }),
     "edith has an Operator at the start of 3 of 72 full buy defence rounds here.");
+});
+
+test("a counter card counts each round once, says when it is weak, and is left out without rounds", () => {
+  const { player } = COUNTERS.haven[2];
+  const views = { start: { [player]: { "Any time": { total: 20, areas: [{ name: "C Site", rounds: rounds(4) }, { name: "A Site", rounds: rounds(6) }, { name: "B Site", rounds: rounds(9, 1) }] } } } };
+  const cards = countersFor("haven", views);
+  assert.deepEqual(cards.map((c) => [c.tool, c.count, c.total, c.weak, c.place]), [["operator", 6, 20, true, "C Site"]]);
+  assert.deepEqual(countersFor("split", views), []);
 });
 
 test("evidence groups rounds by match and notes damage and repeat kills", () => {
