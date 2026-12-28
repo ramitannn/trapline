@@ -110,5 +110,5 @@ test("a gadget opens on where it ended up, not on where the player stood", () =>
   const views = { turret: people, placed: people, alarmbot: people, alarmbotPlaced: people, nanoswarm: people, landing: people };
   const opens = (tool) => resolve(views, { tool }).mode;
   assert.deepEqual(["turret", "alarmbot", "nanoswarm"].map((t) => opens(t).view), ["placed", "alarmbotPlaced", "landing"]);
-  assert.ok(["turret", "alarmbot", "nanoswarm"].every((t) => opens(t).estimated));
+  assert.ok(["turret", "alarmbot", "nanoswarm"].every((t) => opens(t).estimated && opens(t).margin));
 });

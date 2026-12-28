@@ -2,7 +2,7 @@ import { context, facts, headline } from "../../lib/findings.js";
 import "./Summary.css";
 
 // The answer first, then the same three facts for every finding.
-export default function Summary({ view, estimated, player, found, map }) {
+export default function Summary({ view, estimated, margin, player, found, map }) {
   const { often, sample, trust } = facts(found, map);
   return (
     <section className="summary" aria-label="Answer">
@@ -18,6 +18,11 @@ export default function Summary({ view, estimated, player, found, map }) {
         {estimated && <b>Estimated, not recorded. </b>}
         {context(view, player, found, map)}
       </p>
+      {margin && (
+        <p className="soft">
+          <b>Margin of error:</b> {margin}.
+        </p>
+      )}
     </section>
   );
 }
