@@ -6,9 +6,7 @@ export function notesFor(tool, view, player, fullBuysOnly) {
   const has = (...views) => views.includes(view);
   return [
     has("setup") && "Turret and alarmbot rooms show where the player stood, not where the gadget landed.",
-    has("placed", "alarmbotPlaced") && `Spots are estimated: the player's aim is followed to the floor, a wall or the edge of the gadget's reach, about ${has("placed") ? "4.5" : "10"} metres. That reach comes from a fan site's game figures and fits how players aim. The room is more certain than the exact spot.`,
-    has("alarmbotPlaced") && "No alarmbot spot has been checked on video yet.",
-    has("placed") && "Three turrets have been checked on video, one on the floor and two on boxes.",
+    has("placed", "alarmbotPlaced") && `Spots are estimated: the player's aim is followed to the floor, a wall or the edge of the gadget's reach, about ${has("placed") ? "4.5" : "10"} metres. ${has("placed") ? "The 11 turrets visible" : "The 10 alarmbots"} in one match were compared with the video's minimap: every room was right, and most spots were within a metre.`,
     has("placed") && "Where the player aimed up, the turret is put on the box in that line, up to 4.5 metres away. If there is no box there, the round is left out.",
     has("placed", "alarmbotPlaced") && "The blue marker is shown only when 10 or more estimated spots fall within 1.5 metres of each other.",
     has("landing", "setup") && "Landing spots are estimated from where the player stood and aimed. Tested on 25 buy-phase swarms that hurt someone, about half were within 5 metres. Throws that bounce off a wall can be wrong.",

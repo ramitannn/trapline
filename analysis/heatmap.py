@@ -19,9 +19,9 @@ haven_area = partial(area, "haven")
 GRID = 25  # heat cell, in cm
 BLUR = 150  # how far one spot spreads, in cm
 LANDING_BLUR = 300  # wider, as an estimated landing is off by about 5 m
-EYE = 120  # assumed aim height above the floor, in cm; the feed does not give it
-# How far a gadget can be placed, in cm. From the "Targeting Range" listed for each at valorant.gs, which does not say what
-# it measures. The aims in the feed fit it: they thin out past about 5 m for turrets and 10 m for alarmbots.
+EYE = 170  # aim height above the floor, in cm. Fitted, with REACH, to 20 gadgets on the video of 2934574 map 5
+# How far a gadget can be placed, in cm: the "Targeting Range" listed for each at valorant.gs. On that video 450 fits
+# the turrets best. The alarmbots there rule out 900 but not more than 1000.
 REACH = {"turret": 450, "alarmbot": 1000}
 KEEP = {"turret": 1, "alarmbot": 1, "nanoswarm": 2}  # how many can be out at once
 
@@ -196,7 +196,7 @@ def check():
     assert not any(area("haven", c * GRID, r * GRID) == "Mid Doors" for c, r in spread)  # the barrier stops it
     aimed = {"ability": "turret", "x": -430, "y": -8190, "z": 0, "view_x": .6, "view_y": -.7, "view_z": -.36}
     x, y = place(aimed, lambda x, y, unknown: 0, floor)
-    assert haven_area(x, y) == "C Garage" and 280 < math.dist((x, y), (-430, -8190)) < 330  # 1.2 m down at this aim
+    assert haven_area(x, y) == "C Garage" and 410 < math.dist((x, y), (-430, -8190)) < 450  # 1.7 m down at this aim
     level = {"ability": "turret", "x": 1900, "y": -9000, "z": 0, "view_x": 0, "view_y": 1, "view_z": -.01}
     assert 440 <= place(level | {"y": -8900}, lambda x, y, unknown: 0, floor)[1] + 8900 <= 450  # stops at its reach
     assert place(aimed | {"view_z": .4}, None, floor) is None  # aimed up, no box there
