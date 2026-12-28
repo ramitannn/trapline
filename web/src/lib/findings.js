@@ -32,9 +32,10 @@ export function headline(view, player, found) {
   if (view === "kills") return `${team ? "Operator kills" : `${player}'s Operator kills`} come most from ${at}.`;
   const who = team ? "Killjoy" : player;
   if (view === "setup") return `${who}'s most common ${places.length > 1 ? "setups" : "setup"}: ${at}.`;
-  if (view === "placed") return `${who}'s turret most likely sits in ${at}.`;
-  if (view === "alarmbotPlaced") return `${who}'s alarmbot most likely sits in ${at}.`;
-  if (view === "landing") return `${who}'s nanoswarm most likely lands at ${at}.`;
+  const often = best * 2 > found.total ? "most of the time" : "most often";
+  if (view === "placed") return `${who}'s turret is in ${at} ${often}.`;
+  if (view === "alarmbotPlaced") return `${who}'s alarmbot is in ${at} ${often}.`;
+  if (view === "landing") return `${who}'s nanoswarm lands in ${at} ${often}.`;
   return `${who} places ${view === "nanoswarm" ? "a" : "the"} ${view} most often from ${at}.`;
 }
 

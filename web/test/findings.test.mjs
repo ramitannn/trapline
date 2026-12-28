@@ -112,3 +112,9 @@ test("a gadget opens on where it ended up, not on where the player stood", () =>
   assert.deepEqual(["turret", "alarmbot", "nanoswarm"].map((t) => opens(t).view), ["placed", "alarmbotPlaced", "landing"]);
   assert.ok(["turret", "alarmbot", "nanoswarm"].every((t) => opens(t).estimated && opens(t).margin));
 });
+
+test("most of the time means over half the rounds", () => {
+  const found = (total) => ({ total, areas: [{ name: "C Garage", rounds: rounds(12) }] });
+  assert.equal(headline("placed", "Everyone", found(23)), "Killjoy's turret is in C Garage most of the time.");
+  assert.equal(headline("placed", "Everyone", found(24)), "Killjoy's turret is in C Garage most often.");
+});
