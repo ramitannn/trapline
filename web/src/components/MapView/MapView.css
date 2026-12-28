@@ -5,15 +5,17 @@
   border: 1px solid var(--line);
   border-radius: var(--r);
   background: var(--ground);
+  cursor: grab;
+  user-select: none; /* dragging must not select the names */
 }
 .canvas {
   position: relative;
 }
 .map svg.zoomed {
-  cursor: grab;
   touch-action: pinch-zoom; /* one finger moves the map, not the page */
 }
-.map svg.zoomed:active {
+.map svg:active,
+.map svg:active .area {
   cursor: grabbing;
 }
 .zoom {

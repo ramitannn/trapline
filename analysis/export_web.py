@@ -182,7 +182,7 @@ def build(full_buys, full_buy_defence):
                 "views": (killjoy_views(matches, killjoy, full_buys) if name == "haven" else {})
                          | operator_views(name, matches, full_buys)},
             "plan": {"outline": plan.OUTLINE, "sites": plan.SITES, "boxes": plan.BOXES, "walls": plan.WALLS,
-                     "ledges": getattr(plan, "LEDGES", []), "barriers": plan.BARRIERS, "rooms": ROOMS[name], "labels": {n: p[0] for n, p in CALLOUTS[name].items()}},
+                     "ledges": plan.LEDGES, "barriers": plan.BARRIERS, "rooms": ROOMS[name], "labels": {n: p[0] for n, p in CALLOUTS[name].items()}},
             "checked": name == "haven",  # places compared with match video
             "matches": [{k: m[k] for k in ("series", "opponent", "date")} for m in matches],
             "views": (killjoy_views(matches, killjoy) if name == "haven" else {}) | operator_views(name, matches)}
