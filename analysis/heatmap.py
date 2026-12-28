@@ -20,6 +20,9 @@ GRID = 25  # heat cell, in cm
 BLUR = 150  # how far one spot spreads, in cm
 LANDING_BLUR = 300  # wider, as an estimated landing is off by about 5 m
 EYE = 120  # assumed aim height above the floor, in cm; the feed does not give it
+# How far a gadget can be placed, in cm. From the "Targeting Range" listed for each at valorant.gs, which does not say what
+# it measures. The aims in the feed fit it: they thin out past about 5 m for turrets and 10 m for alarmbots.
+REACH = {"turret": 450, "alarmbot": 1000}
 KEEP = {"turret": 1, "alarmbot": 1, "nanoswarm": 2}  # how many can be out at once
 
 
@@ -96,7 +99,7 @@ def usual_spots(places):
 
 
 def box_ahead(x, y, dx, dy):
-    """Return a point 50 cm onto the first box within 5 m along the aim, or its middle if it is thin."""
+    """Return a point 50 cm onto the first box within turret reach along the aim, or its middle if it is thin."""
     found = []
     for box in BOXES:
         hits = []
@@ -107,21 +110,21 @@ def box_ahead(x, y, dx, dy):
                 along = ((x0 - x) * dy - (y0 - y) * dx) / side
                 if far >= 0 and 0 <= along <= 1:
                     hits.append(far)
-        if hits and min(hits) <= 500:
+        if hits and min(hits) <= REACH["turret"]:
             found.append((min(hits), min(50, (max(hits) - min(hits)) / 2)))
     if found:
         far = sum(min(found))
         return x + dx * far, y + dy * far
 
 
-def place_turret(cast, height, floor):
-    """Follow the aim to the floor, stopping at walls and barriers. Aimed up, it goes on the box ahead, or None if there is none."""
+def place(cast, height, floor):
+    """Follow the aim to the floor, stopping at walls, barriers and the gadget's reach. Aimed up, it goes on the box ahead, or None if there is none."""
     x, y, z, vx, vy, vz = (float(cast[k]) for k in ("x", "y", "z", "view_x", "view_y", "view_z"))
     flat = math.hypot(vx, vy)
     if vz >= 0:
         return box_ahead(x, y, vx / flat, vy / flat)
     end = x, y
-    for far in range(0, 3000, 10):
+    for far in range(0, int(REACH[cast["ability"]] * flat) + 1, 10):
         step = x + vx / flat * far, y + vy / flat * far
         if far > 50 and (int(step[0] // GRID), int(step[1] // GRID)) not in floor:
             break
@@ -132,7 +135,7 @@ def place_turret(cast, height, floor):
 
 
 def add_landings(casts, everyone, floor):
-    """Give nanoswarm and turret casts an estimated spot, land_x and land_y. A turret aimed up with no box ahead gets none."""
+    """Give every cast an estimated spot, land_x and land_y. A gadget placed by hand and aimed up with no box ahead gets none."""
     height = floor_heights(everyone)
     for c in casts:
         if c["ability"] == "nanoswarm":
@@ -141,7 +144,7 @@ def add_landings(casts, everyone, floor):
                 col, row = min(floor, key=lambda f: math.dist(((f[0] + .5) * GRID, (f[1] + .5) * GRID), (x, y)))
                 x, y = (col + .5) * GRID, (row + .5) * GRID
             c["land_x"], c["land_y"] = x, y
-        elif c["ability"] == "turret" and (spot := place_turret(c, height, floor)):
+        elif c["ability"] in REACH and (spot := place(c, height, floor)):
             c["land_x"], c["land_y"] = spot
 
 
@@ -191,11 +194,13 @@ def check():
     spread = heat({(-450, -8200): [1]}, floor)
     assert max(spread, key=spread.get) in {(-18 + i, -328 + j) for i in (-1, 0) for j in (-1, 0)}
     assert not any(area("haven", c * GRID, r * GRID) == "Mid Doors" for c, r in spread)  # the barrier stops it
-    aimed = {"x": -430, "y": -8190, "z": 0, "view_x": .6, "view_y": -.7, "view_z": -.36}
-    x, y = place_turret(aimed, lambda x, y, unknown: 0, floor)
+    aimed = {"ability": "turret", "x": -430, "y": -8190, "z": 0, "view_x": .6, "view_y": -.7, "view_z": -.36}
+    x, y = place(aimed, lambda x, y, unknown: 0, floor)
     assert haven_area(x, y) == "C Garage" and 280 < math.dist((x, y), (-430, -8190)) < 330  # 1.2 m down at this aim
-    assert place_turret(aimed | {"view_z": .4}, None, floor) is None  # aimed up, no box there
-    x, y = place_turret({"x": 2497, "y": -8569, "z": 400, "view_x": .89, "view_y": .38, "view_z": .26}, None, floor)
+    level = {"ability": "turret", "x": 1900, "y": -9000, "z": 0, "view_x": 0, "view_y": 1, "view_z": -.01}
+    assert 440 <= place(level | {"y": -8900}, lambda x, y, unknown: 0, floor)[1] + 8900 <= 450  # stops at its reach
+    assert place(aimed | {"view_z": .4}, None, floor) is None  # aimed up, no box there
+    x, y = place({"ability": "turret", "x": 2497, "y": -8569, "z": 400, "view_x": .89, "view_y": .38, "view_z": .26}, None, floor)
     assert 2720 <= x <= 2920 and -8500 <= y <= -8330  # on a box, seen on the VOD of 2934574 map 5, round 12
     assert usual_spots({(6250, -9200): range(9), (6300, -9200): [9], (1900, -8950): range(9)}) == [
         {"room": "A Site", "rounds": 10, "at": [6250, -9200]}]  # B Site has too few rounds to mark

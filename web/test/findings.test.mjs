@@ -104,3 +104,11 @@ test("the map zooms at the pointer, cannot be dragged out of sight and only jump
   assert.equal(reveal(box, near, [0, -150]), near);
   assert.deepEqual(reveal(box, near, [290, -10]), { k: 2, x: 190, y: -60 });
 });
+
+test("a gadget opens on where it ended up, not on where the player stood", () => {
+  const people = { Everyone: { "Any time": {} } };
+  const views = { turret: people, placed: people, alarmbot: people, alarmbotPlaced: people, nanoswarm: people, landing: people };
+  const opens = (tool) => resolve(views, { tool }).mode;
+  assert.deepEqual(["turret", "alarmbot", "nanoswarm"].map((t) => opens(t).view), ["placed", "alarmbotPlaced", "landing"]);
+  assert.ok(["turret", "alarmbot", "nanoswarm"].every((t) => opens(t).estimated));
+});

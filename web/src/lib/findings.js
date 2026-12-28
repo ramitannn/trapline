@@ -33,6 +33,7 @@ export function headline(view, player, found) {
   const who = team ? "Killjoy" : player;
   if (view === "setup") return `${who}'s most common ${places.length > 1 ? "setups" : "setup"}: ${at}.`;
   if (view === "placed") return `${who}'s turret most likely sits in ${at}.`;
+  if (view === "alarmbotPlaced") return `${who}'s alarmbot most likely sits in ${at}.`;
   if (view === "landing") return `${who}'s nanoswarm most likely lands at ${at}.`;
   return `${who} places ${view === "nanoswarm" ? "a" : "the"} ${view} most often from ${at}.`;
 }

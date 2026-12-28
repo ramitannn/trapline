@@ -7,18 +7,26 @@ export const TOOLS = [
     name: "Turret",
     agent: "Killjoy",
     modes: [
-      { view: "turret", name: "Where they stood" },
       { view: "placed", name: "Where it sits", estimated: true },
+      { view: "turret", name: "Where they stood" },
     ],
   },
-  { id: "alarmbot", name: "Alarmbot", agent: "Killjoy", modes: [{ view: "alarmbot", name: "Where they stood" }] },
+  {
+    id: "alarmbot",
+    name: "Alarmbot",
+    agent: "Killjoy",
+    modes: [
+      { view: "alarmbotPlaced", name: "Where it sits", estimated: true },
+      { view: "alarmbot", name: "Where they stood" },
+    ],
+  },
   {
     id: "nanoswarm",
     name: "Nanoswarm",
     agent: "Killjoy",
     modes: [
-      { view: "nanoswarm", name: "Where they stood" },
       { view: "landing", name: "Where it lands", estimated: true },
+      { view: "nanoswarm", name: "Where they stood" },
     ],
   },
   {

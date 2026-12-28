@@ -85,7 +85,7 @@ def killjoy_views(matches, data, full_buys=None):
         spots = rounds_at(rows, ability, lambda x, y: (x, y), at)
         wide = [LANDING_BLUR] if landed and ability == "nanoswarm" else []
         found = group(len(kept), areas) | {"heat": picture(heat(spots, floor, *wide))}
-        if landed and ability == "turret":
+        if landed and ability != "nanoswarm":
             found["usual"] = usual_spots(spots)
             known = {r for spot in spots.values() for r in spot}
             found["unknown"] = Counter(haven_area(float(c["x"]), float(c["y"]))
@@ -99,7 +99,7 @@ def killjoy_views(matches, data, full_buys=None):
 
     names = sorted({name for name, _ in rounds.values()}, key=lambda n: -sum(n == v[0] for v in rounds.values()))
     views = {}
-    for view, ability, landed in (("turret", "turret", False), ("placed", "turret", True), ("alarmbot", "alarmbot", False),
+    for view, ability, landed in (("turret", "turret", False), ("placed", "turret", True), ("alarmbot", "alarmbot", False), ("alarmbotPlaced", "alarmbot", True),
                                   ("nanoswarm", "nanoswarm", False), ("landing", "nanoswarm", True)):
         views[view] = {p: {ANY_TIME: killjoy_group(ability, p, landed)} for p in [EVERYONE, *names]}
 
@@ -204,6 +204,8 @@ def check(data, full_buy_defence):
     assert (len(hurt("turret")), len(hurt("nanoswarm"))) == (10, 11) and hurt("landing") == hurt("nanoswarm")
     placed = views["placed"][EVERYONE]
     assert not placed["unknown"] and areas(placed) == {"C Garage": 59, "C Site": 29, "B Site": 11, "A Site": 1}
+    bot = views["alarmbotPlaced"][EVERYONE]
+    assert not bot["unknown"] and bot["total"] == 100 and areas(bot)["B Site"] == 76
     assert "C Garage" in {u["room"] for u in placed["usual"]}  # seen on the VOD of 2934574 map 5, round 2
     assert areas(views["start"]["edith"]) == {"A Site": 17, "C Site": 14, "B Site": 2, "C Garage": 1}
     times = haven["views"]["kills"]["edith"]

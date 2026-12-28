@@ -16,7 +16,7 @@ export default function MapKey({ heat, usual, barriers, kills, setup }) {
       </span>
       {usual && (
         <span>
-          <i className="key-usual" /> Most likely turret spot, estimated
+          <i className="key-usual" /> Most likely spot, estimated
         </span>
       )}
       {barriers && (
