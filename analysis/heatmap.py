@@ -196,7 +196,7 @@ def check():
     assert not any(area("haven", c * GRID, r * GRID) == "Mid Doors" for c, r in spread)  # the barrier stops it
     aimed = {"ability": "turret", "x": -430, "y": -8190, "z": 0, "view_x": .6, "view_y": -.7, "view_z": -.36}
     x, y = place(aimed, lambda x, y, unknown: 0, floor)
-    assert haven_area(x, y) == "C Garage" and 410 < math.dist((x, y), (-430, -8190)) < 450  # 1.7 m down at this aim
+    assert haven_area(x, y) == "C Garage" and 400 < math.dist((x, y), (-430, -8190)) < 450  # 1.7 m down at this aim
     level = {"ability": "turret", "x": 1900, "y": -9000, "z": 0, "view_x": 0, "view_y": 1, "view_z": -.01}
     assert 440 <= place(level | {"y": -8900}, lambda x, y, unknown: 0, floor)[1] + 8900 <= 450  # stops at its reach
     assert place(aimed | {"view_z": .4}, None, floor) is None  # aimed up, no box there

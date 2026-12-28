@@ -51,13 +51,13 @@ export default function MapView({ id, plan, grid, view, within, found, picked, o
           </g>
           {rooms.map((r) => setupMode ? (
             <path key={r.name} className={r.part || !r.weak ? "setup-area" : "swarm-area"} clipPath="url(#floor)"
-              d={(plan.rooms[r.name] || []).map(([a, b, c, d]) => `M${a},${b}H${c}V${d}H${a}Z`).join("")} />
+              d={lines(plan.rooms[r.name] || [], "Z")} fillRule="evenodd" />
           ) : (
             <path
               key={r.name}
               className="area"
               clipPath="url(#floor)"
-              d={(plan.rooms[r.name] || []).map(([a, b, c, d]) => `M${a},${b}H${c}V${d}H${a}Z`).join("")}
+              d={lines(plan.rooms[r.name] || [], "Z")} fillRule="evenodd"
               role="button"
               tabIndex={0}
               aria-pressed={r.name === picked}

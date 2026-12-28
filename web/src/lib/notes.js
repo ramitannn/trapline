@@ -19,7 +19,7 @@ export function notesFor(tool, view, player, fullBuysOnly) {
     has("start") && player === EVERYONE && "Two players can have an Operator in the same round, so places can add up to more than the total.",
     has("kills") && "Spots show where the player stood when they got a kill. Angles held without a kill are missing, so this is not a full picture of where they wait. Kills after the round was already won are left out.",
     fullBuysOnly && "Full buys only: rounds where the team's gear was worth 20,000 or more when the barriers dropped.",
-    "Place names follow the rooms on the map. Outside the main rooms, the nearest name is used.",
+    "Place names follow the walls, doors and barriers. The game names each place but gives no borders, so those are our reading.",
     has("setup")
       ? null
       : killjoy
