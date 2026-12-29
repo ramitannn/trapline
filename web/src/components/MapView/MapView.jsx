@@ -55,7 +55,7 @@ export default function MapView({ id, plan, grid, view, within, found, picked, o
           ) : (
             <path
               key={r.name}
-              className="area"
+              className={heat ? "area under-heat" : "area"}
               clipPath="url(#floor)"
               d={lines(plan.rooms[r.name] || [], "Z")} fillRule="evenodd"
               role="button"

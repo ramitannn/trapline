@@ -54,7 +54,7 @@ def group(total, areas):
 
 
 def picture(cells):
-    """Pack heat into one byte per cell, 255 at the hottest. The square root keeps lesser spots visible."""
+    """Pack heat into one byte per cell, 255 at the hottest. The power keeps lesser spots visible but faint."""
     # one cell of padding takes its neighbour's heat, so the colour runs right up to the walls
     padded = {(c + i, r + j): 0 for c, r in cells for i in (-1, 0, 1) for j in (-1, 0, 1)}
     for c, r in padded:
@@ -62,7 +62,7 @@ def picture(cells):
     left, top = min(c for c, _ in padded), min(r for _, r in padded)
     wide, high = max(c for c, _ in padded) - left + 1, max(r for _, r in padded) - top + 1
     peak = max(padded.values())
-    levels = bytes(round(255 * (padded.get((left + c, top + r), 0) / peak) ** .5) for r in range(high) for c in range(wide))
+    levels = bytes(round(255 * (padded.get((left + c, top + r), 0) / peak) ** .6) for r in range(high) for c in range(wide))
     return {"x": left * GRID, "y": top * GRID, "wide": wide, "high": high, "levels": base64.b64encode(levels).decode()}
 
 
@@ -74,7 +74,7 @@ def killjoy_views(map_name, matches, data, full_buys=None):
         rounds = {k: v for k, v in rounds.items() if k in full_buys}
         casts = [c for c in casts if (c["game_id"], c["round"]) in full_buys]
         hits = {k: v for k, v in hits.items() if k in full_buys}
-    floor, over_ledges = open_floor(map_name), open_floor(map_name, ledges=False)
+    floor = open_floor(map_name, ledges=False)  # a ledge is no wall, so it must not cut the heat
 
     def killjoy_group(ability, player, landed=False):
         kept = {k for k, (name, _) in rounds.items() if player in (EVERYONE, name)}
@@ -82,9 +82,8 @@ def killjoy_views(map_name, matches, data, full_buys=None):
         at = ("land_x", "land_y") if landed else ("x", "y")
         areas = {p: [(by_game[g], int(n)) for g, n in r] for p, r in rounds_at(rows, ability, room_at, at).items()}
         spots = rounds_at(rows, ability, lambda x, y: (x, y), at)
-        # a swarm landing is only a rough estimate, so a ledge must not cut its heat
-        on = (over_ledges, LANDING_BLUR) if landed and ability == "nanoswarm" else (floor,)
-        found = group(len(kept), areas) | {"heat": picture(heat(spots, *on))}
+        wide = [LANDING_BLUR] if landed and ability == "nanoswarm" else []
+        found = group(len(kept), areas) | {"heat": picture(heat(spots, floor, *wide))}
         if landed and ability != "nanoswarm":
             found["usual"] = usual_spots(spots, room_at)
             known = {r for spot in spots.values() for r in spot}

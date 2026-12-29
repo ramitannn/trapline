@@ -24,12 +24,13 @@
   /* map */
   --site: #e3e9ed; /* plant areas */
   --picked: #b5e6fa; /* the room being read */
+  --picked-pale: #eaf6fc; /* the same room under heat, so the two colours do not mix to grey */
   --focus: #1d76bb; /* keyboard focus, and the usual-spot marker */
   --barrier: #1d76bb;
 
   /* evidence: one hue, light to dark means fewer to more rounds. lib/heat.js holds the same steps */
-  --heat: #a8320a;
-  --ramp: linear-gradient(90deg, #fff3cf, #fbc15e, #e8641b, #a31d0c, #5c0a08);
+  --heat: #c4583a;
+  --ramp: linear-gradient(90deg, #fdeccf, #fbcf9a, #f3a96b, #e07f4b, #c4583a);
 
   /* type */
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;

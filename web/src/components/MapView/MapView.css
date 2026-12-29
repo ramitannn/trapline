@@ -83,6 +83,9 @@
 .map .area[aria-pressed="true"] {
   fill: var(--picked);
 }
+.map .under-heat[aria-pressed="true"] {
+  fill: var(--picked-pale);
+}
 .map .setup-area {
   fill: var(--picked);
 }

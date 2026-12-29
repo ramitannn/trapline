@@ -7,7 +7,8 @@ import math
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
-from functools import partial
+from functools import cache, partial
+from heapq import heappop, heappush
 
 from callouts import PLANS, area
 from landing import bursts, centre, floor_heights, land
@@ -25,6 +26,7 @@ REACH = {"turret": 450, "alarmbot": 1000}
 KEEP = {"turret": 1, "alarmbot": 1, "nanoswarm": 2}  # how many can be out at once
 
 
+@cache
 def open_floor(name="haven", ledges=True):
     """Return the grid cells a player can stand in before the round. Walls, barriers and, if asked, ledges are left out."""
     plan = PLANS[name]
@@ -40,25 +42,53 @@ def open_floor(name="haven", ledges=True):
         steps = max(1, round(math.dist((x0, y0), (x1, y1)) / 10))
         for i in range(steps + 1):
             cells.discard((int((x0 + (x1 - x0) * i / steps) // GRID), int((y0 + (y1 - y0) * i / steps) // GRID)))
-    return cells
+    return frozenset(cells)
+
+
+def clear(floor, a, b):
+    """True if the straight line between two cells stays on the floor."""
+    steps = 2 * max(abs(b[0] - a[0]), abs(b[1] - a[1])) or 1
+    return all((round(a[0] + (b[0] - a[0]) * i / steps), round(a[1] + (b[1] - a[1]) * i / steps)) in floor for i in range(steps))
+
+
+@cache
+def walk(floor, start, limit):
+    """Return {cell: distance in cells} for the shortest way there on foot, up to a limit."""
+    corner, best, done, queue = {start: start}, {start: 0}, {}, [(0, start)]  # corner: the last turn on the way
+    while queue:
+        far, cell = heappop(queue)
+        if cell in done:
+            continue
+        done[cell] = far
+        c, r = cell
+        for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            to = (c + i, r + j)
+            if to in done or to not in floor or (c + i, r) not in floor or (c, r + j) not in floor:
+                continue
+            known = best.get(to, limit + 1e-9)
+            for turn in (corner[cell], cell):  # straight from the last turn if it can be seen, else turn here
+                there = done[turn] + math.dist(turn, to)
+                if there >= known:
+                    break
+                if turn == cell or clear(floor, turn, to):
+                    best[to], corner[to] = there, turn
+                    heappush(queue, (there, to))
+                    break
+    return done
 
 
 def heat(places, floor, blur=BLUR):
-    """Blur {(x, y): rounds} into {cell: weight}. Heat only reaches cells with a clear line to the spot."""
+    """Blur {(x, y): rounds} into {cell: weight}. Heat fades with walking distance, so it bends round corners and never passes a wall."""
     out = {}
-    reach = round(2.5 * blur / GRID)
     for (x, y), rounds in places.items():
         col, row = int(x // GRID), int(y // GRID)
-        for c in range(col - reach, col + reach + 1):
-            for r in range(row - reach, row + reach + 1):
-                dx, dy = (c + .5) * GRID - x, (r + .5) * GRID - y
-                far = math.hypot(dx, dy)
-                if far > 2.5 * blur or (c, r) not in floor:
-                    continue
-                # the first 50 cm is skipped, as players lean right on walls and barriers
-                if all((int((x + dx * d / far) // GRID), int((y + dy * d / far) // GRID)) in floor
-                       for d in range(50, int(far), GRID)):
-                    out[c, r] = out.get((c, r), 0) + len(rounds) * math.exp(-far ** 2 / (2 * blur ** 2))
+        near = [(c, r) for c in range(col - 4, col + 5) for r in range(row - 4, row + 5) if (c, r) in floor]
+        if not near:
+            continue
+        # players lean on walls and barriers, so start from the closest open cell
+        start = min(near, key=lambda c: math.dist(((c[0] + .5) * GRID, (c[1] + .5) * GRID), (x, y)))
+        for cell, far in walk(floor, start, 3.5 * blur / GRID).items():
+            out[cell] = out.get(cell, 0) + len(rounds) * math.exp(-(far * GRID) ** 2 / (2 * blur ** 2))
     return out
 
 
@@ -208,9 +238,9 @@ def check():
     spread = heat({(-450, -8200): [1]}, floor)
     assert max(spread, key=spread.get) in {(-18 + i, -328 + j) for i in (-1, 0) for j in (-1, 0)}
     assert not any(area("haven", c * GRID, r * GRID) == "Mid Doors" for c, r in spread)  # the barrier stops it
-    # a swarm in front of the 1 m step at A Site on Ascent: its rough heat is cut there only while ledges count
-    past = lambda ledges: sum(r * GRID < -6600 for _, r in heat({(5400, -6300): [1]}, open_floor("ascent", ledges), LANDING_BLUR))
-    assert past(True) == 0 < past(False)
+    # a swarm in front of the 1 m step at A Site on Ascent: its heat is cut there only while ledges count
+    past = lambda ledges: sum(w for (_, r), w in heat({(5400, -6300): [1]}, open_floor("ascent", ledges), LANDING_BLUR).items() if r * GRID < -6600)
+    assert past(True) < past(False) / 3
     aimed = {"ability": "turret", "x": -430, "y": -8190, "z": 0, "view_x": .6, "view_y": -.7, "view_z": -.36}
     x, y = place(aimed, lambda x, y, unknown: 0, floor)
     assert haven_area(x, y) == "C Garage" and 400 < math.dist((x, y), (-430, -8190)) < 450  # 1.7 m down at this aim
