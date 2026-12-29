@@ -11,7 +11,7 @@ const line = (points, end = "") => `M${points.map((p) => p.join()).join(" ")}${e
 const lines = (list, end) => list.map((points) => line(points, end)).join("");
 
 // Every map is drawn the same way up, defenders at the top, from the floor plan in scouting.json.
-// Layers, bottom to top: floor, rooms, plant sites and their letters, heat, turret view, boxes and ledges, walls, dots, markers, label.
+// Layers, bottom to top: floor, rooms, plant sites and their letters, heat, turret view, tunnels, boxes and ledges, walls, dots, markers, label.
 // At rest the map names only the sites. A room shows its shape and its label while it is pointed at, or once chosen.
 // Zooming in enlarges the floor and the heat. Text, dots and lines keep their size on screen, so close spots come apart.
 export default function MapView({ id, plan, grid, view, within, many, found, picked, chosen, onPick, open, onOpen, spots = [], spot, onAim }) {
@@ -95,6 +95,7 @@ export default function MapView({ id, plan, grid, view, within, many, found, pic
           <g className="quiet">
             {heat && <image href={heat} x={found.heat.x} y={found.heat.y} width={found.heat.wide * grid} height={found.heat.high * grid} preserveAspectRatio="none" clipPath="url(#floor)" />}
             {spot?.sees?.length > 0 && <path className="sight" d={lines([spot.view], "Z")} />}
+            {plan.tunnels?.length > 0 && <path className="tunnel" d={lines(plan.tunnels, "Z")} />}
             <path className="box" d={lines(plan.boxes, "Z") + lines(plan.ledges)} />
             <path className="wall" d={floor + lines(plan.walls)} />
             <path className="barrier" d={lines(plan.barriers)} />
@@ -127,7 +128,7 @@ export default function MapView({ id, plan, grid, view, within, many, found, pic
         <p className="hint">Scroll to zoom, drag to move, point at a room to see its name</p>
         <ZoomButtons k={at.k} {...zoom} />
       </div>
-      <MapKey start={startOn(id)} empty={!found.areas.length} heat={!!heat} usual={spots.length > 0} weakSpot={spots.some((u) => u.rounds < WEAK)} sight={spot?.sees?.length > 0} barriers={plan.barriers.length > 0} kills={view === "kills"} setup={setupMode} />
+      <MapKey start={startOn(id)} empty={!found.areas.length} heat={!!heat} usual={spots.length > 0} weakSpot={spots.some((u) => u.rounds < WEAK)} sight={spot?.sees?.length > 0} tunnels={plan.tunnels?.length > 0} barriers={plan.barriers.length > 0} kills={view === "kills"} setup={setupMode} />
     </section>
   );
 }

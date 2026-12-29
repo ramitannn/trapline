@@ -36,7 +36,7 @@ export default function Evidence({ ref, view, found, group, spots, spot, matches
       {spot && (
         <p>
           Estimated: in {spot.rounds} of these rounds it sits within about 1.5 metres of the outlined marker{spot.rounds < WEAK && " (weak evidence)"}.
-          {spot.sees && (spot.sees.length ? ` Predicted: it faces the nearest barrier and can see ${spot.sees.join(", ")}.` : " Which way it faces cannot be predicted here, as no barrier is in sight.")}
+          {spot.sees && (spot.sees.length ? ` Predicted: it faces the nearest barrier and can see ${spot.sees.join(", ")}.` : (spot.could ? ` It could face ${spot.could.join(" or ")}: both ways in are in plain sight, so no direction is shown.` : " Which way it faces cannot be predicted here, as no barrier is in sight."))}
           {spots.length > 1 && " Point at another marker for its own."}
         </p>
       )}

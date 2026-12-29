@@ -106,6 +106,12 @@
   stroke: var(--box);
   stroke-width: calc(18px / var(--k));
 }
+.map .tunnel {
+  fill: var(--tunnel);
+  stroke: var(--soft);
+  stroke-width: calc(26px / var(--k));
+  stroke-dasharray: calc(110px / var(--k)) calc(80px / var(--k));
+}
 .map .wall {
   fill: none;
   stroke: var(--ink);
@@ -225,6 +231,12 @@
   height: 12px;
   border: 1px dashed var(--focus);
   background: var(--sight);
+}
+.key-tunnel {
+  width: 18px;
+  height: 12px;
+  border: 1px dashed var(--soft);
+  background: var(--tunnel);
 }
 .key-barrier {
   width: 18px;

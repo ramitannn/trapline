@@ -16,7 +16,7 @@ from functools import cache, partial
 from itertools import groupby
 
 from callouts import CALLOUTS, PLANS, ROOMS, area as area_on
-from facing import facing, places, view as turret_view
+from facing import facing, places, rivals, view as turret_view
 from heatmap import GRID, KEEP, LANDING_BLUR, effects, heat, last_casts, load as load_killjoy, open_floor, rounds_at, usual_spots
 from operator_profile import BUCKETS, bucket, load as load_operator, rounds_by, spot
 from parse_match import FLYQUEST_RED, OUT
@@ -69,9 +69,11 @@ def group(total, areas):
 
 @cache
 def sight(map_name, x, y):
-    """Return the likely view of a turret at a spot, and the rooms in it. Many players share a spot."""
+    """Return the likely view of a turret at a spot and the rooms in it, or what it could face instead. Many players share a spot."""
+    if could := rivals(map_name, (x, y)):
+        return {"view": [], "sees": [], "could": could}
     view = turret_view(map_name, (x, y), facing(map_name, (x, y)))
-    return view, places(map_name, view)
+    return {"view": view, "sees": places(map_name, view)}
 
 
 def picture(cells):
@@ -128,7 +130,7 @@ def killjoy_views(map_name, matches, data, full_buys=None, names=None, share=0):
                     col, row = min(floor, key=lambda c: math.dist(((c[0] + .5) * GRID, (c[1] + .5) * GRID), (x, y)))
                     u["at"] = [round((col + .5) * GRID), round((row + .5) * GRID)]
             for u in found["usual"] if ability == "turret" else []:
-                u["view"], u["sees"] = sight(map_name, *u["at"])
+                u |= sight(map_name, *u["at"])
             known = {r for spot in spots.values() for r in spot}
             found["unknown"] = Counter(room_at(float(c["x"]), float(c["y"]))
                                        for r, (c,) in last_casts(rows, ability).items() if r not in known).most_common()
@@ -267,7 +269,7 @@ def own(name, full_buys, full_buy_defence):
         "defence": sum(r["map"] == name for r in load_operator("rounds", "defender")),
         "fullBuys": {"defence": full_buy_defence[name], "views": views(full_buys)},
         "plan": {"outline": plan.OUTLINE, "sites": plan.SITES, "boxes": plan.BOXES, "walls": plan.WALLS,
-                 "ledges": plan.LEDGES, "barriers": plan.BARRIERS, "rooms": ROOMS[name], "labels": {n: p[0] for n, p in CALLOUTS[name].items()}},
+                 "ledges": plan.LEDGES, "tunnels": getattr(plan, "TUNNELS", []), "barriers": plan.BARRIERS, "rooms": ROOMS[name], "labels": {n: p[0] for n, p in CALLOUTS[name].items()}},
         "checked": name == "haven",  # places compared with match video
         "matches": [{k: m[k] for k in SHOWN} for m in matches],
         "views": views(None)}

@@ -87,7 +87,15 @@ BOXES = [
 ]
 
 # Thin walls, as lines. Players never cross them.
-WALLS = []
+WALLS = [
+    [(-4375, -6910), (-3725, -6910)],  # the end of B Canteen, above the mouth of the tunnel
+]
+
+# Passages that run under the floor above, about 4.5 m lower.
+TUNNELS = [
+    [(-4375, -6910), (-4375, -8320), (-3205, -8320), (-3205, -9740), (-2770, -9740), (-2770, -8025), (-2955, -7800),
+     (-3725, -7800), (-3725, -6910)],  # B Tunnel, from B Tree to B Link
+]
 
 # Edges between two floor heights, as lines. A player can see and drop over them.
 LEDGES = [
@@ -95,7 +103,6 @@ LEDGES = [
     [(-3170, -9740), (-3170, -8775)],
     [(3880, -8660), (3880, -7850)],
     [(3875, -8655), (4670, -8655)],
-    [(-4385, -6915), (-3715, -6915)],
     [(2605, -10150), (2605, -9565)],
     [(-6255, -8860), (-6255, -8300)],
     [(-5095, -7850), (-5095, -7370)],

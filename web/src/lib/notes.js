@@ -13,6 +13,7 @@ const MAP_NOTES = {
   corrode: "This is Corrode as it is since patch 13.08 (October 2026). Every match here was played before that, on the older layout.",
   abyss: "This is Abyss as it is since late 2025. Earlier matches were played on an older layout.",
   icebox: "Icebox has floors above each other. The plan is flat, so a spot can be on either one.",
+  fracture: "Fracture is drawn flat. The dashed area is B Tunnel, which runs under the floor above it. A spot inside it can be on either level.",
 };
 
 export function notesFor(tool, view, player, { fullBuysOnly, of, teams, players }, id) {
@@ -25,7 +26,7 @@ export function notesFor(tool, view, player, { fullBuysOnly, of, teams, players 
     ERROR[view] && `Margin of error in full: ${ERROR[view]}. Half of the tested estimates missed by less than the median. The 95% confidence interval (CI) is the range that likely holds the true median. RMSE is the typical miss with big misses counting more, and n is how many were tested.`,
     has("placed", "alarmbotPlaced") && "The aim height was tuned on almost the same gadgets the error is measured on, so expect somewhat larger errors in other matches.",
     has("placed") && "Where the player aimed up, the turret is put on the box in that line, up to 4.5 metres away. If there is no box there, the round is left out.",
-    has("placed") && "The turret's direction is predicted, not recorded: it is taken to face the nearest barrier it can see. Compared with 342 defence turrets that hurt someone, from all teams on five maps, 305 had their target inside the predicted view. A turret turned another way will be wrong.",
+    has("placed") && "The turret's direction is predicted, not recorded: it is taken to face the nearest barrier it can see. Compared with 342 defence turrets that hurt someone, from all teams on five maps, 305 had their target inside the predicted view. A turret turned another way will be wrong. Where it has two ways in in plain sight and no recorded hits settle it, no direction is shown.",
     has("placed") && "The view is 100 degrees wide and stops at walls. Boxes are not taken into account, so it may see less. No firing range is published, so the view is cut at 50 metres.",
     has("placed", "alarmbotPlaced") && "A blue marker means 10 or more estimated spots fall within 1.5 metres of it. A white marker means 5 to 9, which is weak evidence. Markers show when you click a room with heat, for one room at a time.",
     has("placed") && "With the markers open, point at one to see what a turret there can likely see. It starts with the busiest one.",

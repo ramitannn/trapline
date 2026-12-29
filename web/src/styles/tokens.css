@@ -29,6 +29,7 @@
   --focus: #1d76bb; /* keyboard focus, and the usual-spot marker */
   --sight: rgb(29 118 187 / 0.16); /* what a turret can see: --focus, see-through */
   --box: rgb(42 42 42 / 0.32); /* boxes and ledges: see-through, so it shows on white and on heat */
+  --tunnel: rgb(42 42 42 / 0.07); /* a passage under the floor */
   --barrier: #1d76bb;
 
   /* evidence: one hue, light to dark means fewer to more rounds. lib/heat.js holds the same steps */

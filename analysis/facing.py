@@ -4,7 +4,8 @@ The feed does not record a turret's direction. The player's aim is no guide: the
 12.04 (3 March 2026) turn it to any angle. So the rule is that it faces the nearest barrier in sight, where attackers
 come from, or the nearest one at all if walls hide them. Tested on the first player that each defence turret hurt, all
 teams on Haven, Pearl, Ascent, Lotus and Fracture: 305 of 342 were inside the predicted cone. Without the part about
-sight it was 285, and with the player's aim it was 74.
+sight it was 285, and with the player's aim it was 74. It failed all 4 on Fracture, where a second barrier was in plain
+sight, so rivals() names both and no direction is shown.
 """
 import math
 
@@ -12,6 +13,8 @@ from callouts import PLANS, area
 
 CONE = 100  # degrees a turret can see, since patch 8.0
 SIGHT = 5000  # cm. No limit is published; 95% of the turret hits in FlyQuest Red's matches are within 49 m
+
+SETTLED = {"haven"}  # where two barriers are in sight there, 17 of 18 real hits were towards the nearer one
 
 
 def bearing(a, b):
@@ -32,6 +35,19 @@ def facing(map_name, at):
     """Return the likely bearing of a defence turret at a spot: towards the middle of the nearest barrier in sight."""
     middles = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, *_, b in PLANS[map_name].BARRIERS]
     return bearing(at, min(middles, key=lambda m: (hidden(map_name, at, m), math.dist(m, at))))
+
+
+def rivals(map_name, at):
+    """Return the rooms a turret could watch if two barriers in plain sight do not fit in one view, else nothing."""
+    if map_name in SETTLED:
+        return []
+    middles = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, *_, b in PLANS[map_name].BARRIERS]
+    seen = sorted((m for m in middles if not hidden(map_name, at, m)), key=lambda m: math.dist(m, at))
+    turns = [bearing(at, m) for m in seen]
+    if all(abs((t - turns[0] + 180) % 360 - 180) <= CONE / 2 for t in turns):
+        return []
+    past = lambda m: [m[i] + (m[i] - at[i]) / math.dist(m, at) * 100 for i in (0, 1)]  # 1 m behind the barrier
+    return list(dict.fromkeys(area(map_name, *past(m)) for m in seen))
 
 
 def view(map_name, at, middle):
@@ -79,6 +95,10 @@ def check():
     assert 0 < facing("haven", garage) < 90
     assert seen[0] == garage and all(math.dist(garage, p) <= SIGHT + 1 for p in seen)
     assert places("haven", seen)[0] == "C Garage" and "C Site" not in places("haven", seen)  # not through the wall
+
+    assert not rivals("haven", garage) and set(rivals("fracture", (3000, -7700))) == {"A Rope", "A Dish"}
+    under = view("fracture", (-5600, -8800), facing("fracture", (-5600, -8800)))
+    assert "B Tunnel" not in places("fracture", under)  # it runs below the floor of B Canteen
 
 
 if __name__ == "__main__":
