@@ -1,13 +1,20 @@
 // "How to read this": what a finding can and cannot say. The first one is always shown, so the main limit goes first. Keep these true when the analysis changes.
 import { EVERYONE } from "./tools.js";
 
+// Error of each estimate. The 95% CI is for the median, from the ranked errors (binomial), so it assumes no bell curve.
+const ERROR = {
+  placed: "median 0.2 m (95% CI 0.1 to 0.4 m), RMSE 0.4 m, maximum 1.1 m. n = 11 turrets, one Haven match",
+  alarmbotPlaced: "median 0.5 m (95% CI 0.3 to 0.7 m), RMSE 0.6 m, maximum 1.0 m. n = 10 alarmbots, one Haven match",
+  landing: "median 4.7 m (95% CI 3.6 to 5.4 m), RMSE 8.9 m, maximum 33.3 m. n = 25 swarms that hurt someone",
+};
+
 export function notesFor(tool, view, player, fullBuysOnly) {
   const killjoy = tool.agent === "Killjoy";
   const has = (...views) => views.includes(view);
   return [
     has("setup") && "Turret and alarmbot rooms show where the player stood, not where the gadget landed.",
     has("placed", "alarmbotPlaced") && `Spots are estimated: the player's aim is followed to the floor, a wall or the edge of the gadget's reach, about ${has("placed") ? "4.5" : "10"} metres. ${has("placed") ? "The 11 turrets visible" : "The 10 alarmbots"} in one Haven match were compared with the video's minimap: every room was right, and most spots were within a metre.`,
-    has("placed", "alarmbotPlaced", "landing") && "Margin of error: half of the tested estimates missed by less than the median. The 95% confidence interval (CI) is the range that likely holds the true median. RMSE is the typical miss with big misses counting more, and n is how many were tested.",
+    ERROR[view] && `Margin of error in full: ${ERROR[view]}. Half of the tested estimates missed by less than the median. The 95% confidence interval (CI) is the range that likely holds the true median. RMSE is the typical miss with big misses counting more, and n is how many were tested.`,
     has("placed", "alarmbotPlaced") && "The aim height was tuned on almost the same gadgets the error is measured on, so expect somewhat larger errors in other matches.",
     has("placed") && "Where the player aimed up, the turret is put on the box in that line, up to 4.5 metres away. If there is no box there, the round is left out.",
     has("placed") && "The turret's direction is predicted, not recorded: it is taken to face the nearest barrier. Compared with 244 defence turrets that hurt someone, from all teams on Haven and Ascent, 207 had their target inside the predicted view. A turret turned another way will be wrong.",
