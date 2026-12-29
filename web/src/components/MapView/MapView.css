@@ -131,6 +131,55 @@
   stroke: var(--focus);
   stroke-width: calc(30px / var(--k));
 }
+.map .spot {
+  cursor: pointer;
+  pointer-events: all;
+}
+.map .spot:focus {
+  outline: none;
+}
+.map .spot.aimed .usual {
+  stroke: var(--ink); /* the one whose view and text are shown */
+}
+.map .more {
+  fill: transparent;
+  cursor: pointer;
+}
+.map .more:focus {
+  outline: none; /* the frame shows the focus instead */
+}
+.map svg:active .more {
+  cursor: grabbing;
+}
+.frame {
+  pointer-events: none;
+}
+.frame .edge {
+  fill: none;
+  stroke: var(--focus);
+  stroke-width: calc(45px / var(--k));
+}
+.frame .tag {
+  font: 600 330px var(--font-display);
+}
+.frame .tag rect {
+  x: -2.7em;
+  y: 0;
+  width: 5.4em;
+  height: 1.6em;
+  rx: 0.3em;
+  fill: var(--focus);
+}
+.frame .tag text {
+  text-anchor: middle;
+  fill: #fff;
+}
+/* Without a pointer to hover with, the picked room offers it by itself. */
+@media (hover: hover) {
+  .frame.waiting {
+    display: none;
+  }
+}
 .map .dot {
   fill: var(--heat);
   fill-opacity: 0.8;
@@ -253,6 +302,9 @@
 }
 @media (max-width: 600px) {
   .plate text {
+    font-size: 440px;
+  }
+  .frame .tag {
     font-size: 440px;
   }
   .plate.weak text {

@@ -128,3 +128,9 @@ export function evidence(view, group, matches) {
     })),
   }));
 }
+
+// The likely spots in one room, and the one to explain: the marker pointed at, else the busiest.
+export function spotsIn(found, room, aimed) {
+  const spots = (found.usual || []).filter((u) => u.room === room);
+  return { spots, spot: spots.includes(aimed) ? aimed : spots.reduce((best, u) => (best?.rounds >= u.rounds ? best : u), null) };
+}

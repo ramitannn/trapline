@@ -5,7 +5,7 @@ import "./Evidence.css";
 // The rounds behind the chosen place, so a coach can open the right video.
 const FEW = 10; // matches shown before asking for the rest
 
-export default function Evidence({ ref, view, found, group, matches }) {
+export default function Evidence({ ref, view, found, group, spots, spot, matches }) {
   const [opened, setOpened] = useState(null);
   if (!group)
     return (
@@ -14,7 +14,6 @@ export default function Evidence({ ref, view, found, group, matches }) {
       </section>
     );
   const n = distinct(group.rounds);
-  const usual = (found.usual || []).filter((u) => u.room === group.name);
   const hurt = group.hits && distinct(group.hits.map((h) => h.slice(0, 2)));
   const seen = distinct(watched(view, group.rounds, matches));
   const list = evidence(view, group, matches).reverse(); // newest first
@@ -34,12 +33,13 @@ export default function Evidence({ ref, view, found, group, matches }) {
           {seen < n && ` ${NO_TURRET_DAMAGE}.`}
         </p>
       )}
-      {usual.map((u) => (
-        <p key={u.at}>
-          Estimated: in {u.rounds} of these rounds it sits within about 1.5 metres of a {u.rounds < WEAK ? "white marker (weak evidence)" : "blue marker"}.
-          {u.sees && (u.sees.length ? ` Predicted: it faces the nearest barrier and can see ${u.sees.join(", ")}.` : " Which way it faces cannot be predicted here, as no barrier is in sight.")}
+      {spot && (
+        <p>
+          Estimated: in {spot.rounds} of these rounds it sits within about 1.5 metres of the outlined marker{spot.rounds < WEAK && " (weak evidence)"}.
+          {spot.sees && (spot.sees.length ? ` Predicted: it faces the nearest barrier and can see ${spot.sees.join(", ")}.` : " Which way it faces cannot be predicted here, as no barrier is in sight.")}
+          {spots.length > 1 && " Point at another marker for its own."}
         </p>
-      ))}
+      )}
       <ul>
         {shown.map((m) => (
           <li key={`${m.series}${m.opponent}`}>

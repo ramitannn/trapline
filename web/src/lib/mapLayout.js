@@ -50,6 +50,16 @@ export function settle(plates) {
   return at;
 }
 
+// One square per room round its likely spots, so the map can offer their details without drawing them. [{ name, x, y, side }]
+export function squares(usual, margin = 250, least = 1000) {
+  return [...new Set(usual.map((u) => u.room))].map((name) => {
+    const at = usual.filter((u) => u.room === name).map((u) => u.at);
+    const [[left, right], [top, bottom]] = [0, 1].map((i) => [Math.min(...at.map((p) => p[i])), Math.max(...at.map((p) => p[i]))]);
+    const side = Math.max(right - left + 2 * margin, bottom - top + 2 * margin, least);
+    return { name, x: (left + right - side) / 2, y: (top + bottom - side) / 2, side };
+  });
+}
+
 // A box around the floor with room for the walls: left, top, width, height.
 export function mapBox(outline, margin = 250) {
   const points = outline.flat();
