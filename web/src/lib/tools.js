@@ -1,7 +1,8 @@
 // What a coach can look at. `view` is the key in scouting.json; a map without that view hides it.
 // `margin` is the error of an estimate, measured where the true spot is known. `within` is the largest one in cm, drawn as a ring.
 // The full statistics are in notes.js.
-// To add a gadget: export its views in analysis/export_web.py, then add one entry here.
+// `agent` puts a tool under Agents as that agent's ability. `weapon` puts it under Weapons.
+// To add an ability or a weapon: export its views in analysis/export_web.py, then add one entry here.
 export const TOOLS = [
   { id: "setup", name: "Whole setup", agent: "Killjoy", modes: [{ view: "setup", name: "Whole setup" }] },
   {
@@ -34,7 +35,7 @@ export const TOOLS = [
   {
     id: "operator",
     name: "Operator",
-    agent: "Weapon",
+    weapon: true,
     modes: [
       { view: "start", name: "At round start" },
       { view: "kills", name: "When they get a kill" },

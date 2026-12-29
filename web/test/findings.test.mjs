@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { spotsIn, clock, context, distinct, evidence, facts, headline, setupMarks } from "../src/lib/findings.js";
 import { COUNTERS, countersFor } from "../src/lib/counters.js";
 import { labelPoint, reach, siteLetters } from "../src/lib/mapLayout.js";
-import { resolve } from "../src/lib/tools.js";
+import { resolve, TOOLS } from "../src/lib/tools.js";
 import { MAX, move, reveal, whole, zoom } from "../src/lib/zoom.js";
 
 // Made-up rounds, never match data: this file is public.
@@ -13,6 +13,10 @@ const map = { defence: 40, matches };
 
 test("a round with two kills counts once", () => {
   assert.equal(distinct([[0, 3], [0, 3], [1, 3]]), 2);
+});
+
+test("every tool is an agent's ability or a weapon, never both", () => {
+  for (const t of TOOLS) assert.notEqual(!!t.agent, !!t.weapon, t.id);
 });
 
 test("under 10 rounds is weak, 10 is enough", () => {

@@ -54,13 +54,20 @@
     flex-direction: column;
     gap: 1.25rem;
   }
-  .filters > p {
+  .kind {
+    flex: none;
+    flex-direction: column;
+    gap: 0.875rem;
+    padding-bottom: 1.25rem;
+  }
+  .kind > p,
+  .kind > .choice:first-child {
     flex-basis: auto;
   }
   .filters .choice > div {
     display: grid;
   }
-  .filters .choice:first-child > div {
+  .filters .pair > div {
     grid-template-columns: 1fr 1fr;
   }
   .filters .choice button {
