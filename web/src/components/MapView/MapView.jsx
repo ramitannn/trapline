@@ -87,7 +87,7 @@ export default function MapView({ id, plan, grid, view, within, many, found, pic
           ))}
           <g className="quiet">
             {heat && <image href={heat} x={found.heat.x} y={found.heat.y} width={found.heat.wide * grid} height={found.heat.high * grid} preserveAspectRatio="none" clipPath="url(#floor)" />}
-            {usual.map((u) => u.view && (!many || u.room === picked) && <path key={u.at} className="sight" d={lines([u.view], "Z")} />)}
+            {usual.map((u) => u.sees?.length > 0 && (!many || u.room === picked) && <path key={u.at} className="sight" d={lines([u.view], "Z")} />)}
             <path className="box" d={lines(plan.boxes, "Z") + lines(plan.ledges)} />
             <path className="wall" d={floor + lines(plan.walls)} />
             <path className="barrier" d={lines(plan.barriers)} />

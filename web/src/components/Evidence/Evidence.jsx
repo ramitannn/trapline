@@ -37,7 +37,7 @@ export default function Evidence({ ref, view, found, group, matches }) {
       {usual.map((u) => (
         <p key={u.at}>
           Estimated: in {u.rounds} of these rounds it sits within about 1.5 metres of a {u.rounds < WEAK ? "white marker (weak evidence)" : "blue marker"}.
-          {u.sees && ` Predicted: it faces the nearest barrier and can see ${u.sees.join(", ")}.`}
+          {u.sees && (u.sees.length ? ` Predicted: it faces the nearest barrier and can see ${u.sees.join(", ")}.` : " Which way it faces cannot be predicted here, as no barrier is in sight.")}
         </p>
       ))}
       <ul>
