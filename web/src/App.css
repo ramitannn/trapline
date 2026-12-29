@@ -59,8 +59,7 @@
     flex-direction: column;
     gap: 0.875rem;
   }
-  .kind > p,
-  .kind > .choice:first-child {
+  .kind > * {
     flex-basis: auto;
   }
   .filters .choice > div {

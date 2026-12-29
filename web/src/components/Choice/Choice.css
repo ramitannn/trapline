@@ -17,7 +17,6 @@
   color: var(--ink);
   font-weight: 600;
 }
-.with-icons > p,
 .with-icons button {
   display: flex;
   align-items: center;

@@ -7,10 +7,7 @@ export default function Choice({ label, options, chosen, onChoose, icons }) {
   const id = useId();
   return (
     <div className={icons ? "choice with-icons" : "choice"}>
-      <p id={id}>
-        {icons && <Icon name={label} />}
-        {label}
-      </p>
+      <p id={id}>{label}</p>
       <div role="group" aria-labelledby={id}>
         {options.map((o) => (
           <button key={o.id} type="button" aria-pressed={o.id === chosen} onClick={() => onChoose(o.id)}>
