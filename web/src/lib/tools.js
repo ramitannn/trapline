@@ -2,7 +2,8 @@
 // `margin` is the error of an estimate, measured where the true spot is known. `within` is the largest one in cm, drawn as a ring.
 // The full statistics are in notes.js.
 // `agent` puts a tool under Agents as that agent's ability. `weapon` puts it under Weapons.
-// To add an ability or a weapon: export its views in analysis/export_web.py, then add one entry here.
+// To add an ability or a weapon: export its views in analysis/export_web.py, then add one entry here
+// and its drawing in components/Icon/Icon.jsx.
 export const TOOLS = [
   { id: "setup", name: "Whole setup", agent: "Killjoy", modes: [{ view: "setup", name: "Whole setup" }] },
   {

@@ -75,6 +75,17 @@
     padding-inline: 0.625rem;
     border-radius: var(--tile);
   }
+  .filters .pair button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.5rem 0.25rem;
+    line-height: 1.2;
+  }
+  .filters .pair button .icon {
+    width: 1.875rem;
+    height: 1.875rem;
+  }
   .filters .menu button {
     text-align: left;
   }
