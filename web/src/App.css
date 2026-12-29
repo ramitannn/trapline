@@ -67,24 +67,33 @@
   .filters .choice > div {
     display: grid;
   }
-  .filters .pair > div {
-    grid-template-columns: 1fr 1fr;
-  }
   .filters .choice button {
     width: 100%;
     padding-inline: 0.625rem;
     border-radius: var(--tile);
   }
-  .filters .pair button {
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.25rem;
-    padding: 0.5rem 0.25rem;
-    line-height: 1.2;
+  /* one bordered list per question, a row for each answer */
+  .kind .choice > div {
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--tile);
   }
-  .filters .pair button .icon {
-    width: 1.875rem;
-    height: 1.875rem;
+  .kind .choice button {
+    padding-inline: 0.75rem;
+    border: 0;
+    border-radius: 0;
+    text-align: left;
+    outline-offset: -4px; /* the list would cut a ring drawn outside the row */
+  }
+  .kind .choice button + button {
+    border-top: 1px solid var(--line);
+  }
+  .kind .choice button[aria-pressed="true"]:focus-visible {
+    outline-color: #fff;
+  }
+  .filters .with-icons button {
+    gap: 0.625rem;
   }
   .filters .menu button {
     text-align: left;

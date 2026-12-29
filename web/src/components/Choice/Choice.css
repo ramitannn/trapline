@@ -17,8 +17,8 @@
   color: var(--ink);
   font-weight: 600;
 }
-.pair > p,
-.pair button {
+.with-icons > p,
+.with-icons button {
   display: flex;
   align-items: center;
   gap: 0.375rem;

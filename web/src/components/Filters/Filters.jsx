@@ -22,13 +22,13 @@ export default function Filters({ now, of, onAsk }) {
   return (
     <section className="filters" aria-label="Filters">
       <div className="kind">
-        <Choice pair label="Agents" options={agents} chosen={tool.agent} onChoose={(name) => name !== tool.agent && open(tools.find((t) => t.agent === name))} />
+        <Choice icons label="Agents" options={agents} chosen={tool.agent} onChoose={(name) => name !== tool.agent && open(tools.find((t) => t.agent === name))} />
         {!agents.length && <p className="soft">No Killjoy rounds here.</p>}
-        {has(abilities) && <Choice pair label="Ability" options={abilities} chosen={tool.id} onChoose={openId} />}
+        {has(abilities) && <Choice icons label="Ability" options={abilities} chosen={tool.id} onChoose={openId} />}
         {tool.agent && show}
       </div>
       <div className="kind">
-        <Choice pair label="Weapons" options={weapons} chosen={tool.id} onChoose={openId} />
+        <Choice icons label="Weapons" options={weapons} chosen={tool.id} onChoose={openId} />
         {!weapons.length && <p className="soft">{of ? "Not counted for all pro teams yet." : "No Operator rounds here."}</p>}
         {tool.weapon && show}
       </div>
