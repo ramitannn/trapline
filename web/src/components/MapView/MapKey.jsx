@@ -1,5 +1,5 @@
 // What the marks mean. Only marks on this map are listed.
-export default function MapKey({ start, empty, heat, usual, weakSpot, sight, tunnels, barriers, kills, setup }) {
+export default function MapKey({ start, empty, heat, usual, weakSpot, sight, tunnels, barriers, kills, shots, setup }) {
   return (
     <p className="key">
       {!setup && heat ? (
@@ -9,6 +9,11 @@ export default function MapKey({ start, empty, heat, usual, weakSpot, sight, tun
       ) : !setup && !empty && (
         <span>
           <i className="key-dot" /> {kills ? "One Operator kill" : "One round start"}, bigger if repeated
+        </span>
+      )}
+      {shots && (
+        <span>
+          <i className="key-pointer" /> Which way the shot went. Point at a room for the whole line
         </span>
       )}
       {usual && (

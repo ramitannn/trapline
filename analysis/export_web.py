@@ -198,8 +198,13 @@ def operator_views(map_name, matches, full_buys=None):
     def operator_group(rows):
         areas = {p: [(by_series[s], n) for s, _, n in r] for p, r in rounds_by(rows, spot).items()}
         # rounded to 50 cm, so the page holds no exact positions
-        dots = Counter((round(float(r["x"]) / 50) * 50, round(float(r["y"]) / 50) * 50) for r in rows if r["x"])
-        return group(len({(r["game_id"], r["round"]) for r in rows}), areas) | {"dots": [[*p, n] for p, n in dots.items()]}
+        near = lambda r, *names: [round(float(r[n]) / 50) * 50 for n in names]
+        dots = Counter(tuple(near(r, "x", "y")) for r in rows if r["x"])
+        found = group(len({(r["game_id"], r["round"]) for r in rows}), areas) | {"dots": [[*p, n] for p, n in dots.items()]}
+        for a in found["areas"] if rows and "victim_x" in rows[0] else []:  # each kill: from, to, and the room the victim was in
+            a["shots"] = [[*near(r, "x", "y", "victim_x", "victim_y"), area_on(map_name, float(r["victim_x"]), float(r["victim_y"]))]
+                          for r in rows if r["x"] and r["victim_x"] and spot(r) == a["name"]]
+        return found
 
     def players(rows):
         """The main holder comes first, so the page opens on them."""

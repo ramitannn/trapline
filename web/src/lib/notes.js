@@ -39,6 +39,8 @@ export function notesFor(tool, view, player, { fullBuysOnly, of, teams, players 
     killjoy && !has("alarmbot", "alarmbotPlaced", "setup") && "Damage is the only effect the data records. A gadget that spots, slows or scares off attackers without hurting them shows no damage, so check those rounds on video.",
     has("alarmbot", "alarmbotPlaced") && "The alarmbot does no damage and the data does not record when it goes off, so its effect has to be checked on video.",
     has("start") && "Spots show where the player stood at the moment the barriers drop. Players may move straight after.",
+    has("start") && "The data does not record which way a player looks while holding an angle, so no direction is shown here. Choose \"When they get a kill\" to see where the shots went.",
+    has("kills") && "A pointer shows the way a killing shot went: from where the player stood to where the person killed stood. Both are recorded, usually to within a metre or two. A line can cross a wall on this flat plan where players peek a corner, look through a window or shoot through a wall.",
     has("start") && player === EVERYONE && "Two players can have an Operator in the same round, so places can add up to more than the total.",
     has("kills") && "Spots show where the player stood when they got a kill. Angles held without a kill are missing, so this is not a full picture of where they wait. Kills after the round was already won are left out.",
     of && `All pro teams means every team in the data that defended here with Killjoy, 2025 and 2026: ${teams} teams, ${players} players. Players with under 20 rounds count in the total but are not listed.`,

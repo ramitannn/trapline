@@ -153,6 +153,20 @@
 .map .spot.aimed .usual {
   stroke: var(--ink); /* the one whose view and text are shown */
 }
+.map .pointer {
+  fill: var(--ink);
+  stroke: #fff;
+  stroke-width: 20;
+}
+.map .shot {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: calc(24px / var(--k));
+  animation: appear 0.2s;
+}
+.map .shot circle {
+  stroke-width: 24;
+}
 .map .dot {
   fill: var(--heat);
   fill-opacity: 0.8;
@@ -215,6 +229,11 @@
   height: 14px;
   border-radius: 50%;
   background: var(--heat);
+}
+.key-pointer {
+  border: solid transparent;
+  border-width: 6px 0 6px 11px;
+  border-left-color: var(--ink);
 }
 .key-usual {
   width: 12px;

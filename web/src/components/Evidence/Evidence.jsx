@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NO_TURRET_DAMAGE, WEAK, day, distinct, evidence, plural, watched } from "../../lib/findings.js";
+import { NO_TURRET_DAMAGE, WEAK, day, distinct, evidence, plural, targets, watched } from "../../lib/findings.js";
 import "./Evidence.css";
 
 // The rounds behind the chosen place, so a coach can open the right video.
@@ -27,6 +27,7 @@ export default function Evidence({ ref, view, found, group, spots, spot, matches
         {view === "kills" && `, ${plural(group.rounds.length, "kill")}`}
         {n < WEAK && ". Weak evidence."}
       </p>
+      {group.shots?.length > 0 && <p>Shot towards: {targets(group.shots)}.</p>}
       {group.hits && (
         <p>
           {hurt ? `Did damage in ${hurt} of ${seen < n ? `the ${plural(seen, "round")} that could show it` : `these ${plural(n, "round")}`}, ${damage} damage in all. Times are the round clock.` : seen > 0 && "No damage recorded in these rounds."}

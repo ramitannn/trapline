@@ -129,6 +129,13 @@ export function evidence(view, group, matches) {
   }));
 }
 
+// Where the people killed from one place stood, busiest room first: "C Long (4), C Cubby (1)".
+export function targets(shots) {
+  const rooms = {};
+  for (const [, , , , room] of shots) rooms[room] = (rooms[room] || 0) + 1;
+  return Object.entries(rooms).sort((a, b) => b[1] - a[1]).map(([room, n]) => `${room} (${n})`).join(", ");
+}
+
 // The likely spots in one room, and the one to explain: the marker pointed at, else the busiest.
 export function spotsIn(found, room, aimed) {
   const spots = (found.usual || []).filter((u) => u.room === room);

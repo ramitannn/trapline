@@ -16,7 +16,7 @@ def load(kind, side):
     rows = []
     for path in sorted(OUT.glob(f"{kind}_[0-9]*.csv")):
         with open(path, newline="", encoding="utf-8") as f:
-            rows += [turned(r["map"], r) for r in csv.DictReader(f) if (r["team_id"], r["side"]) == (FLYQUEST_RED, side)]
+            rows += [turned(r["map"], r, ("x", "y"), ("victim_x", "victim_y")) for r in csv.DictReader(f) if (r["team_id"], r["side"]) == (FLYQUEST_RED, side)]
     return rows
 
 

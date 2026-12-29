@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { spotsIn, clock, context, distinct, evidence, facts, headline, setupMarks } from "../src/lib/findings.js";
+import { spotsIn, clock, context, distinct, evidence, facts, headline, setupMarks, targets } from "../src/lib/findings.js";
 import { COUNTERS, countersFor } from "../src/lib/counters.js";
 import { labelPoint, reach, siteLetters } from "../src/lib/mapLayout.js";
 import { resolve, TOOLS } from "../src/lib/tools.js";
@@ -17,6 +17,10 @@ test("a round with two kills counts once", () => {
 
 test("every tool is an agent's ability or a weapon, never both", () => {
   for (const t of TOOLS) assert.notEqual(!!t.agent, !!t.weapon, t.id);
+});
+
+test("victims are counted by room, busiest first", () => {
+  assert.equal(targets([[0, 0, 1, 1, "X"], [0, 0, 1, 1, "Y"], [0, 0, 1, 1, "Y"]]), "Y (2), X (1)");
 });
 
 test("under 10 rounds is weak, 10 is enough", () => {
