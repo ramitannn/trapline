@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { spotsIn, clock, context, distinct, evidence, facts, headline, setupMarks } from "../src/lib/findings.js";
 import { COUNTERS, countersFor } from "../src/lib/counters.js";
-import { reach, settle } from "../src/lib/mapLayout.js";
+import { labelPoint, reach, siteLetters } from "../src/lib/mapLayout.js";
 import { resolve } from "../src/lib/tools.js";
 import { MAX, move, reveal, whole, zoom } from "../src/lib/zoom.js";
 
@@ -131,10 +131,16 @@ test("a setup without a turret still marks the rest", () => {
   assert.deepEqual(setupMarks({ rounds: rounds(12), turret: null, alarmbot: "B Site", swarms: [] }).map((m) => m.name), ["B Site"]);
 });
 
-test("plates that cover each other are pushed apart, and the rest stay put", () => {
-  const size = [100, 50];
-  const [a, b, c] = settle([{ at: [0, 0], size }, { at: [20, 30], size }, { at: [900, 0], size }]);
-  assert.deepEqual([a, b, c], [[0, -35], [20, 65], [900, 0]]);
+test("a site drawn in two parts gets one letter, in the middle", () => {
+  const plan = { sites: [[0, 0, 100, 100], [100, 0, 200, 100], [1000, 0, 1100, 50]], labels: { "A Site": [60, 50], "B Site": [1000, 0], "A Main": [150, 50] } };
+  assert.deepEqual(siteLetters(plan), [{ letter: "A", at: [100, 50] }, { letter: "B", at: [1050, 25] }]);
+});
+
+test("a label sits above its likely spots and stays on screen", () => {
+  const seen = [0, 0, 1000, 1000];
+  assert.deepEqual(labelPoint([500, 500], null, seen, 100, 50), [500, 500]);
+  assert.deepEqual(labelPoint([0, 0], { x: 400, y: 300, width: 200 }, seen, 100, 50), [500, 250]);
+  assert.deepEqual(labelPoint([990, -40], null, seen, 100, 50), [900, 50]);
 });
 
 test("each room with likely spots gets one box that holds them all", () => {

@@ -11,11 +11,6 @@ export default function MapKey({ start, empty, heat, usual, weakSpot, sight, bar
           <i className="key-dot" /> {kills ? "One Operator kill" : "One round start"}, bigger if repeated
         </span>
       )}
-      {!empty && (
-        <span>
-          <i className="key-weak">A Link 3</i> Grey number: under 10 rounds, weak
-        </span>
-      )}
       {usual && (
         <span>
           <i className="key-usual" /> Most likely spot, estimated. Zoom in to see the largest measured error as a ring

@@ -73,7 +73,7 @@ export default function App() {
       <div className="board">
         <Filters now={now} of={map.of} onAsk={ask} />
         <Summary view={mode.view} estimated={mode.estimated} margin={mode.margin} player={player} found={found} map={map} />
-        <MapView key={`${asked.map}${pros}`} id={asked.map} plan={map.plan} grid={data.grid} view={mode.view} within={mode.within} many={pros} found={found} picked={picked?.name} onPick={pick} open={!!asked.more} onOpen={(place, more) => setAsked((was) => ({ ...was, place, more }))} spots={spots} spot={spot} onAim={(aimed) => setAsked((was) => ({ ...was, aimed }))} />
+        <MapView key={`${asked.map}${pros}`} id={asked.map} plan={map.plan} grid={data.grid} view={mode.view} within={mode.within} many={pros} found={found} picked={picked?.name} chosen={!!asked.place} onPick={pick} open={!!asked.more} onOpen={(place, more) => setAsked((was) => ({ ...was, place, more }))} spots={spots} spot={spot} onAim={(aimed) => setAsked((was) => ({ ...was, aimed }))} />
         <Places mode={mode} found={found} picked={picked?.name} onPick={pick} />
         <Evidence ref={proof} view={mode.view} found={found} group={picked} spots={spots} spot={spot} matches={map.matches} />
       </div>
