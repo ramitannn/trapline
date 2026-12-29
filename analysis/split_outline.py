@@ -135,3 +135,52 @@ BARRIERS = [
     [(-3090, -5015), (-2495, -5015)],
     [(785, -4870), (785, -4435)],
 ]
+
+# The first point is the place of the room's label. A further one covers a part nearer to another room's label.
+CALLOUTS = {
+    "A Back": [(7350, -7850)], "A Site": [(6600, -6750)],
+    "A Main": [(6300, -4500)], "A Lobby": [(6800, -2450)], "A Screens": [(5650, -8900)],
+    "A Rafters": [(5450, -6250)], "A Tower": [(4650, -6750)], "A Ramps": [(4400, -4650)],
+    "A Sewer": [(4850, -2350)], "Mid Vent": [(3150, -5350)], "Mid Top": [(2000, -4600)],
+    "Mid Bottom": [(1900, -2900)], "Mid Mail": [(1150, -4800)], "B Stairs": [(1050, -6750)],
+    "B Tower": [(150, -5300)], "B Link": [(-50, -2400)], "B Rafters": [(-650, -6100)],
+    "B Alley": [(-1150, -8050)], "B Lobby": [(-1300, -2000)], "B Site": [(-2200, -6250)],
+    "B Garage": [(-2200, -3850)], "B Back": [(-3100, -7400)], "Defender Spawn": [(2150, -8950)],
+    "Attacker Spawn": [(1900, 50)],
+}
+
+# Where one room ends and the next begins: doors, barriers, windows and ledges, as lines from wall to wall.
+BORDERS = [
+    [(4505, -8420), (4505, -7985)],  # Defender Spawn / A Screens
+    [(3635, -7985), (3960, -7985)],  # Defender Spawn / A Tower
+    [(1690, -7690), (1695, -7190)],  # Defender Spawn / B Stairs
+    [(15, -7690), (15, -7190)],  # B Alley / B Stairs
+    [(-1555, -7120), (-1180, -7120)],  # B Alley / B Site
+    [(-2700, -7120), (-2700, -6395), (-3510, -6395)],  # B Back / B Site
+    [(-805, -7120), (-805, -5595), (-605, -5595), (-605, -5745)],  # B Rafters / B Site, ledge
+    [(-605, -5965), (-605, -5745)],  # B Rafters / B Tower
+    [(-605, -5745), (-190, -5745), (-190, -4820)],  # B Tower / B Site, ledge and wall
+    [(-3090, -5015), (-2495, -5015)],  # B Site / B Garage, barrier
+    [(195, -6285), (615, -6285)],  # B Stairs / B Tower
+    [(785, -4870), (785, -4435)],  # B Tower / Mid Mail, barrier
+    [(1595, -4870), (1590, -4435)],  # Mid Mail / Mid Top
+    [(2135, -5175), (2490, -5175)],  # Mid Top / Mid Vent, barrier
+    [(3675, -6260), (3675, -5890)],  # Mid Vent / A Tower, ledge
+    [(1590, -3810), (2610, -3800)],  # Mid Top / Mid Bottom
+    [(3545, -3215), (3545, -2790)],  # Mid Bottom / A Sewer, barrier
+    [(1300, -2820), (1300, -2385)],  # Mid Bottom / B Link
+    [(-585, -2165), (-585, -1795)],  # B Link / B Lobby
+    [(-1805, -2755), (-585, -2755)],  # B Garage / B Lobby, barrier
+    [(130, -910), (130, -360)],  # B Lobby / Attacker Spawn
+    [(3950, -965), (3950, -415)],  # Attacker Spawn / A Lobby
+    [(6570, -3125), (6570, -2875)],  # A Lobby / A Sewer
+    [(6790, -3470), (7505, -3470)],  # A Lobby / A Main, barrier
+    [(4830, -4655), (4830, -4225), (5095, -4225)],  # A Main / A Ramps
+    [(5990, -5370), (6415, -5370)],  # A Main / A Site, barrier
+    [(3985, -5875), (4780, -5875)],  # A Ramps / A Tower
+    [(5235, -7055), (5235, -6755)],  # A Tower / A Rafters
+    [(5595, -7210), (5595, -6200), (5405, -6200)],  # A Rafters / A Site, ledge
+    [(6030, -8350), (6380, -8350)],  # A Screens / A Site
+    [(6465, -8115), (6465, -7770)],  # A Back / A Site, left
+    [(7300, -7670), (7605, -7670)],  # A Back / A Site, right
+]

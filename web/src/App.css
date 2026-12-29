@@ -35,7 +35,6 @@
 }
 /* Wide screens get a workspace: the question on the left, the map in the middle, the proof on the right. */
 @media (min-width: 1200px) {
-  .header,
   .filters {
     padding: 1rem 1.125rem;
     border: 1px solid var(--line);
@@ -54,19 +53,44 @@
     flex-direction: column;
     gap: 1.25rem;
   }
-  .filters > p {
+  .kind {
+    flex: none;
+    flex-direction: column;
+    gap: 0.875rem;
+  }
+  .kind > * {
     flex-basis: auto;
   }
   .filters .choice > div {
     display: grid;
   }
-  .filters .choice:first-child > div {
-    grid-template-columns: 1fr 1fr;
-  }
   .filters .choice button {
     width: 100%;
     padding-inline: 0.625rem;
     border-radius: var(--tile);
+  }
+  /* one bordered list per question, a row for each answer */
+  .kind .choice > div {
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--tile);
+  }
+  .kind .choice button {
+    padding-inline: 0.75rem;
+    border: 0;
+    border-radius: 0;
+    text-align: left;
+    outline-offset: -4px; /* the list would cut a ring drawn outside the row */
+  }
+  .kind .choice button + button {
+    border-top: 1px solid var(--line);
+  }
+  .kind .choice button[aria-pressed="true"]:focus-visible {
+    outline-color: #fff;
+  }
+  .filters .with-icons button {
+    gap: 0.625rem;
   }
   .filters .menu button {
     text-align: left;

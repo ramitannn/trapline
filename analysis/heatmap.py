@@ -1,4 +1,4 @@
-"""Count FlyQuest Red's Killjoy setup on Haven defence by room, and turn the spots into smooth heat.
+"""Count FlyQuest Red's Killjoy setup on defence by room, and turn the spots into smooth heat.
 
 Needs `python analysis/parse_match.py all` first.
 """
@@ -7,13 +7,13 @@ import math
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
-from functools import partial
+from functools import cache, partial
+from heapq import heappop, heappush
 
-from callouts import area
-from haven_outline import BARRIERS, BOXES, LEDGES, OUTLINE, WALLS
+from callouts import PLANS, area, turned
 from landing import bursts, centre, floor_heights, land
-from parse_match import FLYQUEST_RED, OUT, read_rounds
-from pick import maps
+from parse_match import DATA, FLYQUEST_RED, OUT, envelopes, read_rounds
+from pick import maps, rows
 
 haven_area = partial(area, "haven")
 GRID = 25  # heat cell, in cm
@@ -23,12 +23,15 @@ EYE = 170  # aim height above the floor, in cm. Fitted, with REACH, to 20 gadget
 # How far a gadget can be placed, in cm: the "Targeting Range" listed for each at valorant.gs. On that video 450 fits
 # the turrets best. The alarmbots there rule out 900 but not more than 1000.
 REACH = {"turret": 450, "alarmbot": 1000}
+AIM = ("x", "y"), ("view_x", "view_y")
 KEEP = {"turret": 1, "alarmbot": 1, "nanoswarm": 2}  # how many can be out at once
 
 
-def open_floor():
-    """Return the grid cells a player can stand in before the round. Walls, ledges and barriers are left out."""
-    edges = [(a, b) for loop in OUTLINE for a, b in zip(loop, loop[1:] + loop[:1])]
+@cache
+def open_floor(name="haven", ledges=True):
+    """Return the grid cells a player can stand in before the round. Walls, barriers and, if asked, ledges are left out."""
+    plan = PLANS[name]
+    edges = [(a, b) for loop in plan.OUTLINE for a, b in zip(loop, loop[1:] + loop[:1])]
     ys = [y for (_, y), _ in edges]
     cells = set()
     for row in range(min(ys) // GRID, max(ys) // GRID + 1):
@@ -36,29 +39,66 @@ def open_floor():
         cross = sorted(x0 + (y - y0) * (x1 - x0) / (y1 - y0) for (x0, y0), (x1, y1) in edges if (y0 <= y) != (y1 <= y))
         for left, right in zip(cross[::2], cross[1::2]):
             cells.update((col, row) for col in range(math.ceil(left / GRID - .5), math.floor(right / GRID - .5) + 1))
-    for (x0, y0), (x1, y1) in WALLS + LEDGES + BARRIERS:
+    for (x0, y0), (x1, y1) in (piece for line in plan.WALLS + plan.BARRIERS + (plan.LEDGES if ledges else []) for piece in zip(line, line[1:])):
         steps = max(1, round(math.dist((x0, y0), (x1, y1)) / 10))
         for i in range(steps + 1):
             cells.discard((int((x0 + (x1 - x0) * i / steps) // GRID), int((y0 + (y1 - y0) * i / steps) // GRID)))
-    return cells
+    return frozenset(cells)
+
+
+def clear(floor, a, b):
+    """True if the straight line between two cells stays on the floor."""
+    (c, r), wide, high = a, b[0] - a[0], b[1] - a[1]
+    steps = 2 * max(abs(wide), abs(high)) or 1
+    for i in range(steps):  # a plain loop, as this runs millions of times
+        if (round(c + wide * i / steps), round(r + high * i / steps)) not in floor:
+            return False
+    return True
+
+
+def walk(floor, start, limit):
+    """Return {cell: distance in cells} for the shortest way there on foot, up to a limit."""
+    corner, best, done, queue = {start: start}, {start: 0}, {}, [(0, start)]  # corner: the last turn on the way
+    while queue:
+        far, cell = heappop(queue)
+        if cell in done:
+            continue
+        done[cell] = far
+        c, r = cell
+        for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            to = (c + i, r + j)
+            if to in done or to not in floor or (c + i, r) not in floor or (c, r + j) not in floor:
+                continue
+            known = best.get(to, limit + 1e-9)
+            for turn in (corner[cell], cell):  # straight from the last turn if it can be seen, else turn here
+                there = done[turn] + math.dist(turn, to)
+                if there >= known:
+                    break
+                if turn == cell or clear(floor, turn, to):
+                    best[to], corner[to] = there, turn
+                    heappush(queue, (there, to))
+                    break
+    return done
+
+
+@cache
+def spread(floor, start, blur):
+    """Return [(cell, weight), ...] for one spot. Heat fades with walking distance."""
+    return [(cell, math.exp(-(far * GRID) ** 2 / (2 * blur ** 2))) for cell, far in walk(floor, start, 3.5 * blur / GRID).items()]
 
 
 def heat(places, floor, blur=BLUR):
-    """Blur {(x, y): rounds} into {cell: weight}. Heat only reaches cells with a clear line to the spot."""
+    """Blur {(x, y): rounds} into {cell: weight}. Heat fades with walking distance, so it bends round corners and never passes a wall."""
     out = {}
-    reach = round(2.5 * blur / GRID)
     for (x, y), rounds in places.items():
         col, row = int(x // GRID), int(y // GRID)
-        for c in range(col - reach, col + reach + 1):
-            for r in range(row - reach, row + reach + 1):
-                dx, dy = (c + .5) * GRID - x, (r + .5) * GRID - y
-                far = math.hypot(dx, dy)
-                if far > 2.5 * blur or (c, r) not in floor:
-                    continue
-                # the first 50 cm is skipped, as players lean right on walls and barriers
-                if all((int((x + dx * d / far) // GRID), int((y + dy * d / far) // GRID)) in floor
-                       for d in range(50, int(far), GRID)):
-                    out[c, r] = out.get((c, r), 0) + len(rounds) * math.exp(-far ** 2 / (2 * blur ** 2))
+        near = [(c, r) for c in range(col - 4, col + 5) for r in range(row - 4, row + 5) if (c, r) in floor]
+        if not near:
+            continue
+        # players lean on walls and barriers, so start from the closest open cell
+        start = min(near, key=lambda c: math.dist(((c[0] + .5) * GRID, (c[1] + .5) * GRID), (x, y)))
+        for cell, weight in spread(floor, start, blur):
+            out[cell] = out.get(cell, 0) + len(rounds) * weight
     return out
 
 
@@ -84,24 +124,26 @@ def rounds_per_place(casts, ability, place):
     return Counter({p: len(rounds) for p, rounds in rounds_at(casts, ability, place).items()})
 
 
-def usual_spots(places):
-    """Return the busiest spot of each room, if 10 or more rounds fall within 1.5 m of it."""
+def usual_spots(places, room=haven_area, least=5):
+    """Return the busiest spots of each room: 5 or more rounds, or `least`, within 1.5 m, and 3 m or more apart, so none counts twice."""
     rooms, usual = {}, []
     for p, rounds in places.items():
-        rooms.setdefault(haven_area(*p), {})[p] = len(rounds)
-    for room, spots in rooms.items():
+        rooms.setdefault(room(*p), {})[p] = len(rounds)
+    for name, spots in rooms.items():
         near = {p: sum(n for q, n in spots.items() if math.dist(p, q) <= 150) for p in spots}
-        best = max(near, key=near.get)
-        if near[best] >= 10:
+        while near and max(near.values()) >= least:
+            best = max(near, key=near.get)
+            rounds = near[best]
+            near = {p: n for p, n in near.items() if math.dist(p, best) > 300}
             # rounded to 50 cm, so the page holds no exact positions
-            usual.append({"room": room, "rounds": near[best], "at": [round(v / 50) * 50 for v in best]})
+            usual.append({"room": name, "rounds": rounds, "at": [round(v / 50) * 50 for v in best]})
     return usual
 
 
-def box_ahead(x, y, dx, dy):
+def box_ahead(x, y, dx, dy, boxes):
     """Return a point 50 cm onto the first box within turret reach along the aim, or its middle if it is thin."""
     found = []
-    for box in BOXES:
+    for box in boxes:
         hits = []
         for (x0, y0), (x1, y1) in zip(box, box[1:] + box[:1]):
             side = dx * (y1 - y0) - dy * (x1 - x0)
@@ -117,12 +159,12 @@ def box_ahead(x, y, dx, dy):
         return x + dx * far, y + dy * far
 
 
-def place(cast, height, floor):
+def place(cast, height, floor, boxes=PLANS["haven"].BOXES):
     """Follow the aim to the floor, stopping at walls, barriers and the gadget's reach. Aimed up, it goes on the box ahead, or None if there is none."""
     x, y, z, vx, vy, vz = (float(cast[k]) for k in ("x", "y", "z", "view_x", "view_y", "view_z"))
     flat = math.hypot(vx, vy)
     if vz >= 0:
-        return box_ahead(x, y, vx / flat, vy / flat)
+        return box_ahead(x, y, vx / flat, vy / flat, boxes)
     end = x, y
     for far in range(0, int(REACH[cast["ability"]] * flat) + 1, 10):
         step = x + vx / flat * far, y + vy / flat * far
@@ -134,7 +176,20 @@ def place(cast, height, floor):
     return end
 
 
-def add_landings(casts, everyone, floor):
+def every_match(name):
+    """Return where players stood for each cast in every recorded match on a map, all teams, for its floor heights."""
+    games = {g["game_id"]: g["series_id"] for g in rows("games.csv") if g["map"] == name}
+    with ProcessPoolExecutor(4) as pool:
+        found = pool.map(cast_spots, sorted(set(games.values())), chunksize=4)
+        return [turned(name, spot) for game, spot in (pair for pairs in found for pair in pairs) if game in games]
+
+
+def cast_spots(series):
+    return [(c["game_id"], c["interpolated"]["position"])
+            for c in envelopes(DATA / "val-ability-supplements" / f"{series}.jsonl.zst") if c["quality"] == "ok"]
+
+
+def add_landings(casts, everyone, floor, boxes):
     """Give every cast an estimated spot, land_x and land_y. A gadget placed by hand and aimed up with no box ahead gets none."""
     height = floor_heights(everyone)
     for c in casts:
@@ -144,7 +199,7 @@ def add_landings(casts, everyone, floor):
                 col, row = min(floor, key=lambda f: math.dist(((f[0] + .5) * GRID, (f[1] + .5) * GRID), (x, y)))
                 x, y = (col + .5) * GRID, (row + .5) * GRID
             c["land_x"], c["land_y"] = x, y
-        elif c["ability"] in REACH and (spot := place(c, height, floor)):
+        elif c["ability"] in REACH and (spot := place(c, height, floor, boxes)):
             c["land_x"], c["land_y"] = spot
 
 
@@ -167,25 +222,26 @@ def effects(casts, hits, ability):
     return out
 
 
-def load():
-    """Return FlyQuest Red's Killjoy defence casts on Haven, the rounds those cover, and their gadget hits."""
+def load(name="haven"):
+    """Return FlyQuest Red's Killjoy defence casts on a map, the rounds those cover, and their gadget hits."""
     casts, rounds, hits = [], {}, {}
-    haven = [g for g in maps if g["map"] == "haven"]
+    played = [g for g in maps if g["map"] == name]
     with ProcessPoolExecutor(4) as pool:
-        parsed = list(pool.map(read_rounds, [g["series_id"] for g in haven]))
-    for g, games in zip(haven, parsed):
+        parsed = list(pool.map(read_rounds, [g["series_id"] for g in played]))
+    for g, games in zip(played, parsed):
         with open(OUT / f"casts_{g['series_id']}.csv", newline="", encoding="utf-8") as f:
-            casts += [c for c in csv.DictReader(f) if c["game_id"] == g["game_id"] and c["x"]]
+            casts += [turned(name, c, *AIM) for c in csv.DictReader(f) if c["game_id"] == g["game_id"] and c["x"]]
         for r in games[g["game_id"]]:
             for p in r["players"].values():
                 if not r["void"] and (p["team_id"], p["side"], p["agent"]) == (FLYQUEST_RED, "defender", "killjoy"):
                     key = g["game_id"], str(r["number"])
                     rounds[key] = (p["player"], g["session_valid"])
-                    hits[key] = [h | {"live": (h["at"] - r["live"]).total_seconds()} for h in r["hits"]
+                    hits[key] = [h | {"to": turned(name, h["to"]), "live": (h["at"] - r["live"]).total_seconds()} for h in r["hits"]
                                  if r["players"][h["by"]]["team_id"] == FLYQUEST_RED and (not r["won"] or h["at"] < r["won"])]
     killjoy = [c for c in casts if (c["team_id"], c["agent"]) == (FLYQUEST_RED, "killjoy")
                and (c["game_id"], c["round"]) in rounds and c["after_round"] == "False"]
-    add_landings(killjoy, casts, open_floor())
+    # Haven keeps the heights its aim was checked with. Ascent has two matches, too few for the whole floor.
+    add_landings(killjoy, casts if name == "haven" else every_match(name), open_floor(name), PLANS[name].BOXES)
     return killjoy, rounds, hits
 
 
@@ -194,6 +250,9 @@ def check():
     spread = heat({(-450, -8200): [1]}, floor)
     assert max(spread, key=spread.get) in {(-18 + i, -328 + j) for i in (-1, 0) for j in (-1, 0)}
     assert not any(area("haven", c * GRID, r * GRID) == "Mid Doors" for c, r in spread)  # the barrier stops it
+    # a swarm in front of the 1 m step at A Site on Ascent: its heat is cut there only while ledges count
+    past = lambda ledges: sum(w for (_, r), w in heat({(5400, -6300): [1]}, open_floor("ascent", ledges), LANDING_BLUR).items() if r * GRID < -6600)
+    assert past(True) < past(False) / 3
     aimed = {"ability": "turret", "x": -430, "y": -8190, "z": 0, "view_x": .6, "view_y": -.7, "view_z": -.36}
     x, y = place(aimed, lambda x, y, unknown: 0, floor)
     assert haven_area(x, y) == "C Garage" and 400 < math.dist((x, y), (-430, -8190)) < 450  # 1.7 m down at this aim
@@ -203,7 +262,9 @@ def check():
     x, y = place({"ability": "turret", "x": 2497, "y": -8569, "z": 400, "view_x": .89, "view_y": .38, "view_z": .26}, None, floor)
     assert 2720 <= x <= 2920 and -8500 <= y <= -8330  # on a box, seen on the VOD of 2934574 map 5, round 12
     assert usual_spots({(6250, -9200): range(9), (6300, -9200): [9], (1900, -8950): range(9)}) == [
-        {"room": "A Site", "rounds": 10, "at": [6250, -9200]}]  # B Site has too few rounds to mark
+        {"room": "A Site", "rounds": 10, "at": [6250, -9200]}, {"room": "B Site", "rounds": 9, "at": [1900, -8950]}]
+    row = {(0, 0): range(6), (250, 0): range(5), (400, 0): range(4), (900, 0): range(4)}  # 900 has too few to mark
+    assert [(u["rounds"], u["at"][0]) for u in usual_spots(row, lambda x, y: "Room")] == [(9, 250)]
     here = lambda x, y: x
 
     def c(rnd, at, x, ability="turret", seconds=-5):

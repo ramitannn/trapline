@@ -11,13 +11,13 @@ Every finding has the same four parts, in the same order:
 3. **The places**, most rounds first.
 4. **The rounds to watch**, by match, so you can open the right video.
 
-Choose the map, then what, which moment, who and when.
+Choose the map and the team (FlyQuest Red, or every pro team that defended there with Killjoy), then what, which moment, who and when. All 13 maps have a floor plan; Sunset and Summit have no rounds to show yet.
 
 ## Layout
 
 | Folder | What it holds |
 | --- | --- |
-| `analysis/` | Python, standard library only. Reads the match files, counts rounds, writes one data file for the website |
+| `analysis/` | Python, standard library only. Reads the match files, counts rounds, writes the data files for the website. Each `<map>_outline.py` is a floor plan with its rooms |
 | `web/` | The website: React 19 and Vite 8, plain CSS. `components/<Name>/`, `hooks/`, `lib/` for logic, `styles/` for colours and type |
 | `out/` | Generated tables. Git ignores it |
 
@@ -27,6 +27,7 @@ You need Python 3.14 or newer, Node.js, and the hackathon's match data in a fold
 
 ```powershell
 python analysis/parse_match.py all
+python analysis/pros.py
 python analysis/export_web.py
 npm install --prefix web
 npm run dev --prefix web

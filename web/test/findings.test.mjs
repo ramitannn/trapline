@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clock, context, distinct, evidence, facts, headline, setupMarks } from "../src/lib/findings.js";
+import { spotsIn, clock, context, distinct, evidence, facts, headline, setupMarks, targets } from "../src/lib/findings.js";
 import { COUNTERS, countersFor } from "../src/lib/counters.js";
-import { resolve } from "../src/lib/tools.js";
+import { labelPoint, reach, siteLetters } from "../src/lib/mapLayout.js";
+import { resolve, TOOLS } from "../src/lib/tools.js";
 import { MAX, move, reveal, whole, zoom } from "../src/lib/zoom.js";
 
 // Made-up rounds, never match data: this file is public.
@@ -12,6 +13,14 @@ const map = { defence: 40, matches };
 
 test("a round with two kills counts once", () => {
   assert.equal(distinct([[0, 3], [0, 3], [1, 3]]), 2);
+});
+
+test("every tool is an agent's ability or a weapon, never both", () => {
+  for (const t of TOOLS) assert.notEqual(!!t.agent, !!t.weapon, t.id);
+});
+
+test("victims are counted by room, busiest first", () => {
+  assert.equal(targets([[0, 0, 1, 1, "X"], [0, 0, 1, 1, "Y"], [0, 0, 1, 1, "Y"]]), "Y (2), X (1)");
 });
 
 test("under 10 rounds is weak, 10 is enough", () => {
@@ -117,4 +126,41 @@ test("most of the time means over half the rounds", () => {
   const found = (total) => ({ total, areas: [{ name: "C Garage", rounds: rounds(12) }] });
   assert.equal(headline("placed", "Everyone", found(23)), "Killjoy's turret is in C Garage most of the time.");
   assert.equal(headline("placed", "Everyone", found(24)), "Killjoy's turret is in C Garage most often.");
+});
+
+test("turret damage is counted only in rounds whose patch records it", () => {
+  const old = { defence: 40, matches: [{ ...matches[0], turretDamage: false }, { ...matches[1], turretDamage: true }] };
+  const found = { total: 7, areas: [{ name: "X", rounds: [...rounds(4), ...rounds(3, 1)], hits: [[1, 2, 30, 45]] }] };
+  assert.match(context("placed", "p", found, old), /It did damage in 1 of 3 rounds that could show it\. The data has no turret damage before patch 12\.05/);
+  assert.match(context("landing", "p", found, old), /It did damage in 1 of 7 rounds\.$/);
+});
+
+test("a setup without a turret still marks the rest", () => {
+  assert.deepEqual(setupMarks({ rounds: rounds(12), turret: null, alarmbot: "B Site", swarms: [] }).map((m) => m.name), ["B Site"]);
+});
+
+test("a site drawn in two parts gets one letter, in the middle", () => {
+  const plan = { sites: [[0, 0, 100, 100], [100, 0, 200, 100], [1000, 0, 1100, 50]], labels: { "A Site": [60, 50], "B Site": [1000, 0], "A Main": [150, 50] } };
+  assert.deepEqual(siteLetters(plan), [{ letter: "A", at: [100, 50] }, { letter: "B", at: [1050, 25] }]);
+});
+
+test("a label sits above its likely spots and stays on screen", () => {
+  const seen = [0, 0, 1000, 1000];
+  assert.deepEqual(labelPoint([500, 500], null, seen, 100, 50), [500, 500]);
+  assert.deepEqual(labelPoint([0, 0], { x: 400, y: 300, width: 200 }, seen, 100, 50), [500, 250]);
+  assert.deepEqual(labelPoint([990, -40], null, seen, 100, 50), [900, 50]);
+});
+
+test("each room with likely spots gets one box that holds them all", () => {
+  const usual = [{ room: "X", at: [0, 0] }, { room: "X", at: [2000, 100] }, { room: "Y", at: [50, 50] }];
+  assert.deepEqual(reach(usual), [{ name: "X", x: -250, y: -400, width: 2500, height: 900 }, { name: "Y", x: -400, y: -400, width: 900, height: 900 }]);
+});
+
+test("the busiest spot is explained until another in the same room is pointed at", () => {
+  const [a, b, c] = [{ room: "X", rounds: 5 }, { room: "X", rounds: 9 }, { room: "Y", rounds: 20 }];
+  const found = { usual: [a, b, c] };
+  assert.equal(spotsIn(found, "X").spot, b);
+  assert.equal(spotsIn(found, "X", a).spot, a);
+  assert.equal(spotsIn(found, "X", c).spot, b);
+  assert.equal(spotsIn({}, "X").spot, null);
 });

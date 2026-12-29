@@ -43,7 +43,9 @@ export default function Menu({ label, options, chosen, onChoose }) {
         onBlur={() => setActive(null)}
         onKeyDown={onKeyDown}
       >
-        {options[at].name}, {options[at].detail}
+        <span>
+          {options[at].name} {options[at].detail && <small>{options[at].detail}</small>}
+        </span>
       </button>
       <ul id={`${id}list`} role="listbox" aria-labelledby={`${id}label`} hidden={!open}>
         {options.map((o, i) => (
@@ -53,11 +55,12 @@ export default function Menu({ label, options, chosen, onChoose }) {
             role="option"
             aria-selected={i === at}
             className={i === active ? "active" : undefined}
+            ref={i === active ? (node) => node?.scrollIntoView({ block: "nearest" }) : undefined}
             onMouseEnter={() => setActive(i)}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => choose(i)}
           >
-            {o.name} <small>{o.detail}</small>
+            {o.name} {o.detail && <small>{o.detail}</small>}
           </li>
         ))}
       </ul>

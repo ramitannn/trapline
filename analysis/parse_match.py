@@ -14,6 +14,7 @@ DEFAULT_SERIES = "2934574"
 FLYQUEST_RED = "52324"
 # Split in series 2934546: the lobby was remade at half time. The feed cancels the first half, then restarts
 # with a fake round 1, so its rounds 2 to 12 are really 13 to 23. Checked against vlr.gg/669914.
+WEAPONS = ("operator", "odin", "marshal", "ares", "outlaw")  # the guns that hold an angle
 GADGETS = {"turret", "nanoswarm"}  # the Killjoy gadgets that do damage, as the feed names them
 REMADE_MAP = "047b135b-e4a5-471f-911b-ff5195017a2d"
 
@@ -64,6 +65,7 @@ def read_rounds(series):
                 games[event["seriesStateDelta"]["games"][0]["id"]][-1]["kills"].append({
                     "at": at, "occurred_at": env["occurredAt"], "killer": killer["id"], "victim": victim["id"],
                     "operator": "operator" in (killer["stateDelta"].get("round", {}).get("weaponKills") or {}),
+                    "weapon": next((w for w in WEAPONS if w in (killer["stateDelta"].get("round", {}).get("weaponKills") or {})), None),
                     "from": killer["state"]["game"].get("position") or {},
                     "to": victim["state"]["game"].get("position") or {}})
     for r in games.get(REMADE_MAP, []):
@@ -84,6 +86,7 @@ def snapshot(event, game_id, round_id):
             "team_id": t["id"], "team": t["name"], "side": sides[t["id"]], "loadout": t["loadoutValue"],
             "player_id": p["id"], "player": p["name"], "agent": p["character"]["id"],
             "operator": any(i["id"] == "operator" for i in p["inventory"]["items"]),
+            "weapons": [w for w in WEAPONS if any(i["id"] == w for i in p["inventory"]["items"])],
             "position": p.get("position") or {},
         }
         for t in game["teams"] for p in t["players"]}

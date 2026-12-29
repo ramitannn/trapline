@@ -1,6 +1,9 @@
 // What a coach can look at. `view` is the key in scouting.json; a map without that view hides it.
-// `margin` says how far an estimate can be out, and `within` is that distance in cm, drawn as a ring round the marker.
-// To add a gadget: export its views in analysis/export_web.py, then add one entry here.
+// `margin` is the error of an estimate, measured where the true spot is known. `within` is the largest one in cm, drawn as a ring.
+// The full statistics are in notes.js.
+// `agent` puts a tool under Agents as that agent's ability. `weapon` puts it under Weapons.
+// To add an ability or a weapon: export its views in analysis/export_web.py, then add one entry here
+// and its drawing in components/Icon/Icon.jsx.
 export const TOOLS = [
   { id: "setup", name: "Whole setup", agent: "Killjoy", modes: [{ view: "setup", name: "Whole setup" }] },
   {
@@ -8,7 +11,7 @@ export const TOOLS = [
     name: "Turret",
     agent: "Killjoy",
     modes: [
-      { view: "placed", name: "Where it sits", estimated: true, within: 100, margin: "usually 0.2 metres, up to 1 metre, from 11 turrets on video" },
+      { view: "placed", name: "Where it sits", estimated: true, within: 110, margin: "about 0.4 metres. 10 of 11 turrets checked on video were that close" },
       { view: "turret", name: "Where they stood" },
     ],
   },
@@ -17,7 +20,7 @@ export const TOOLS = [
     name: "Alarmbot",
     agent: "Killjoy",
     modes: [
-      { view: "alarmbotPlaced", name: "Where it sits", estimated: true, within: 100, margin: "usually 0.5 metres, up to 1 metre, from 10 alarmbots on video" },
+      { view: "alarmbotPlaced", name: "Where it sits", estimated: true, within: 100, margin: "about 0.7 metres. 9 of 10 alarmbots checked on video were that close" },
       { view: "alarmbot", name: "Where they stood" },
     ],
   },
@@ -26,14 +29,14 @@ export const TOOLS = [
     name: "Nanoswarm",
     agent: "Killjoy",
     modes: [
-      { view: "landing", name: "Where it lands", estimated: true, margin: "about half are within 5 metres, from 25 swarms that hurt someone" },
+      { view: "landing", name: "Where it lands", estimated: true, margin: "about 6 metres. 20 of 25 swarms that hurt someone were that close" },
       { view: "nanoswarm", name: "Where they stood" },
     ],
   },
   {
     id: "operator",
     name: "Operator",
-    agent: "Weapon",
+    weapon: true,
     modes: [
       { view: "start", name: "At round start" },
       { view: "kills", name: "When they get a kill" },

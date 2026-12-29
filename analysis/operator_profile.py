@@ -4,7 +4,7 @@ Needs `python analysis/parse_match.py all` first. Positions are known only when 
 """
 import csv, sys
 
-from callouts import CALLOUTS, area
+from callouts import CALLOUTS, area, turned
 from parse_match import FLYQUEST_RED, OUT
 
 BUCKETS = ["0-20s", "20-40s", "40-60s", "60s+"]
@@ -16,7 +16,7 @@ def load(kind, side):
     rows = []
     for path in sorted(OUT.glob(f"{kind}_[0-9]*.csv")):
         with open(path, newline="", encoding="utf-8") as f:
-            rows += [r for r in csv.DictReader(f) if (r["team_id"], r["side"]) == (FLYQUEST_RED, side)]
+            rows += [turned(r["map"], r, ("x", "y"), ("victim_x", "victim_y")) for r in csv.DictReader(f) if (r["team_id"], r["side"]) == (FLYQUEST_RED, side)]
     return rows
 
 

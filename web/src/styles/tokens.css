@@ -4,7 +4,7 @@
 :root {
   /* surfaces and text */
   --page: #fff;
-  --card: #fff; /* map floor and number plates */
+  --card: #fff; /* map floor */
   --ground: #f1f6f9; /* around the map, and quiet panels */
   --hover: #e4f4fc;
   --ink: #2a2a2a;
@@ -22,14 +22,19 @@
   --blue: #1d76bb;
 
   /* map */
-  --site: #e3e9ed; /* plant areas */
+  --site: rgb(42 74 94 / 0.13); /* plant areas: see-through, so they show on white and on a coloured room */
+  --site-letter: #97a6af; /* A, B, C on them */
   --picked: #b5e6fa; /* the room being read */
+  --picked-pale: #eaf6fc; /* the same room under heat, so the two colours do not mix to grey */
   --focus: #1d76bb; /* keyboard focus, and the usual-spot marker */
+  --sight: rgb(29 118 187 / 0.16); /* what a turret can see: --focus, see-through */
+  --box: rgb(42 42 42 / 0.32); /* boxes and ledges: see-through, so it shows on white and on heat */
+  --tunnel: rgb(42 42 42 / 0.07); /* a passage under the floor */
   --barrier: #1d76bb;
 
   /* evidence: one hue, light to dark means fewer to more rounds. lib/heat.js holds the same steps */
-  --heat: #a8320a;
-  --ramp: linear-gradient(90deg, #fff3cf, #fbc15e, #e8641b, #a31d0c, #5c0a08);
+  --heat: #c4583a;
+  --ramp: linear-gradient(90deg, #fdeccf, #fbcf9a, #f3a96b, #e07f4b, #c4583a);
 
   /* type */
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
