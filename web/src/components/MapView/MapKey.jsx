@@ -16,7 +16,7 @@ export default function MapKey({ heat, usual, weakSpot, sight, barriers, kills, 
       </span>
       {usual && (
         <span>
-          <i className="key-usual" /> Most likely spot, estimated. Zoom in to see its margin of error as a ring
+          <i className="key-usual" /> Most likely spot, estimated. Zoom in to see the largest measured error as a ring
         </span>
       )}
       {weakSpot && (

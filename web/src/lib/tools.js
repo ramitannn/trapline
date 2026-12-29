@@ -1,5 +1,6 @@
 // What a coach can look at. `view` is the key in scouting.json; a map without that view hides it.
-// `margin` says how far an estimate can be out, and `within` is that distance in cm, drawn as a ring round the marker.
+// `margin` is the error of an estimate, measured where the true spot is known. `within` is the largest one in cm, drawn as a ring.
+// The 95% CI is for the median, from the ranked errors (binomial), so it assumes no bell curve.
 // To add a gadget: export its views in analysis/export_web.py, then add one entry here.
 export const TOOLS = [
   { id: "setup", name: "Whole setup", agent: "Killjoy", modes: [{ view: "setup", name: "Whole setup" }] },
@@ -8,7 +9,7 @@ export const TOOLS = [
     name: "Turret",
     agent: "Killjoy",
     modes: [
-      { view: "placed", name: "Where it sits", estimated: true, within: 100, margin: "usually 0.2 metres, up to 1 metre, from 11 turrets on a Haven video" },
+      { view: "placed", name: "Where it sits", estimated: true, within: 110, margin: "median 0.2 m (95% CI 0.1 to 0.4 m), RMSE 0.4 m, maximum 1.1 m. n = 11 turrets, one Haven match" },
       { view: "turret", name: "Where they stood" },
     ],
   },
@@ -17,7 +18,7 @@ export const TOOLS = [
     name: "Alarmbot",
     agent: "Killjoy",
     modes: [
-      { view: "alarmbotPlaced", name: "Where it sits", estimated: true, within: 100, margin: "usually 0.5 metres, up to 1 metre, from 10 alarmbots on a Haven video" },
+      { view: "alarmbotPlaced", name: "Where it sits", estimated: true, within: 100, margin: "median 0.5 m (95% CI 0.3 to 0.7 m), RMSE 0.6 m, maximum 1.0 m. n = 10 alarmbots, one Haven match" },
       { view: "alarmbot", name: "Where they stood" },
     ],
   },
@@ -26,7 +27,7 @@ export const TOOLS = [
     name: "Nanoswarm",
     agent: "Killjoy",
     modes: [
-      { view: "landing", name: "Where it lands", estimated: true, margin: "about half are within 5 metres, from 25 swarms that hurt someone" },
+      { view: "landing", name: "Where it lands", estimated: true, margin: "median 4.7 m (95% CI 3.6 to 5.4 m), RMSE 8.9 m, maximum 33.3 m. n = 25 swarms that hurt someone" },
       { view: "nanoswarm", name: "Where they stood" },
     ],
   },

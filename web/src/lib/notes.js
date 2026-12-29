@@ -7,6 +7,8 @@ export function notesFor(tool, view, player, fullBuysOnly) {
   return [
     has("setup") && "Turret and alarmbot rooms show where the player stood, not where the gadget landed.",
     has("placed", "alarmbotPlaced") && `Spots are estimated: the player's aim is followed to the floor, a wall or the edge of the gadget's reach, about ${has("placed") ? "4.5" : "10"} metres. ${has("placed") ? "The 11 turrets visible" : "The 10 alarmbots"} in one Haven match were compared with the video's minimap: every room was right, and most spots were within a metre.`,
+    has("placed", "alarmbotPlaced", "landing") && "Margin of error: half of the tested estimates missed by less than the median. The 95% confidence interval (CI) is the range that likely holds the true median. RMSE is the typical miss with big misses counting more, and n is how many were tested.",
+    has("placed", "alarmbotPlaced") && "The aim height was tuned on almost the same gadgets the error is measured on, so expect somewhat larger errors in other matches.",
     has("placed") && "Where the player aimed up, the turret is put on the box in that line, up to 4.5 metres away. If there is no box there, the round is left out.",
     has("placed") && "The turret's direction is predicted, not recorded: it is taken to face the nearest barrier. Compared with 244 defence turrets that hurt someone, from all teams on Haven and Ascent, 207 had their target inside the predicted view. A turret turned another way will be wrong.",
     has("placed") && "The view is 100 degrees wide and stops at walls. Boxes are not taken into account, so it may see less. No firing range is published, so the view is cut at 50 metres.",
