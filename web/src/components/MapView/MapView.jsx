@@ -14,7 +14,7 @@ const lines = (list, end) => list.map((points) => line(points, end)).join("");
 // Every map is drawn the same way up, defenders at the top, from the floor plan in scouting.json.
 // Layers, bottom to top: floor, rooms (except in setup view), heat, walls, names, dots, number plates.
 // Zooming in enlarges the floor and the heat. Text, dots and lines keep their size on screen, so close spots come apart.
-export default function MapView({ id, plan, grid, view, found, picked, onPick }) {
+export default function MapView({ id, plan, grid, view, within, found, picked, onPick }) {
   const [focused, setFocused] = useState(null);
   const heat = useMemo(() => found.heat && paint(found.heat), [found]);
   const box = useMemo(() => mapBox(plan.outline), [plan]);
@@ -51,13 +51,13 @@ export default function MapView({ id, plan, grid, view, found, picked, onPick })
           </g>
           {rooms.map((r) => setupMode ? (
             <path key={r.name} className={r.part || !r.weak ? "setup-area" : "swarm-area"} clipPath="url(#floor)"
-              d={(plan.rooms[r.name] || []).map(([a, b, c, d]) => `M${a},${b}H${c}V${d}H${a}Z`).join("")} />
+              d={lines(plan.rooms[r.name] || [], "Z")} fillRule="evenodd" />
           ) : (
             <path
               key={r.name}
               className="area"
               clipPath="url(#floor)"
-              d={(plan.rooms[r.name] || []).map(([a, b, c, d]) => `M${a},${b}H${c}V${d}H${a}Z`).join("")}
+              d={lines(plan.rooms[r.name] || [], "Z")} fillRule="evenodd"
               role="button"
               tabIndex={0}
               aria-pressed={r.name === picked}
@@ -82,7 +82,10 @@ export default function MapView({ id, plan, grid, view, found, picked, onPick })
             <path className="wall" d={floor + lines(plan.walls)} />
             <path className="barrier" d={lines(plan.barriers)} />
             {usual.map(({ room, at: [x, y] }) => (
-              <path key={room} className="usual" transform={still([x, y])} d="M0,-130l130,130l-130,130l-130,-130Z" />
+              <g key={room}>
+                <circle className="margin" cx={x} cy={y} r={within} />
+                <path className="usual" transform={still([x, y])} d="M0,-130l130,130l-130,130l-130,-130Z" />
+              </g>
             ))}
             {Object.entries(plan.labels)
               .filter(([name]) => !busy.has(name))

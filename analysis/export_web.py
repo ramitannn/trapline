@@ -85,7 +85,7 @@ def killjoy_views(matches, data, full_buys=None):
         spots = rounds_at(rows, ability, lambda x, y: (x, y), at)
         wide = [LANDING_BLUR] if landed and ability == "nanoswarm" else []
         found = group(len(kept), areas) | {"heat": picture(heat(spots, floor, *wide))}
-        if landed and ability == "turret":
+        if landed and ability != "nanoswarm":
             found["usual"] = usual_spots(spots)
             known = {r for spot in spots.values() for r in spot}
             found["unknown"] = Counter(haven_area(float(c["x"]), float(c["y"]))
@@ -99,7 +99,7 @@ def killjoy_views(matches, data, full_buys=None):
 
     names = sorted({name for name, _ in rounds.values()}, key=lambda n: -sum(n == v[0] for v in rounds.values()))
     views = {}
-    for view, ability, landed in (("turret", "turret", False), ("placed", "turret", True), ("alarmbot", "alarmbot", False),
+    for view, ability, landed in (("turret", "turret", False), ("placed", "turret", True), ("alarmbot", "alarmbot", False), ("alarmbotPlaced", "alarmbot", True),
                                   ("nanoswarm", "nanoswarm", False), ("landing", "nanoswarm", True)):
         views[view] = {p: {ANY_TIME: killjoy_group(ability, p, landed)} for p in [EVERYONE, *names]}
 
@@ -199,11 +199,13 @@ def check(data, full_buy_defence):
     assert [views["turret"][p]["total"] for p in (EVERYONE, "Jazzyk1ns", "melya")] == [100, 88, 12]
     turret, alarmbot, nanoswarm = (areas(views[v][EVERYONE]) for v in KEEP)
     assert (turret["C Garage"], turret["C Site"], alarmbot["B Site"]) == (59, 29, 76)
-    assert (nanoswarm["B Site"], nanoswarm["C Site"]) == (52, 38)
+    assert (nanoswarm["B Site"], nanoswarm["C Site"]) == (52, 39)
     hurt = lambda view: {tuple(h[:2]) for a in views[view][EVERYONE]["areas"] for h in a["hits"]}
     assert (len(hurt("turret")), len(hurt("nanoswarm"))) == (10, 11) and hurt("landing") == hurt("nanoswarm")
     placed = views["placed"][EVERYONE]
     assert not placed["unknown"] and areas(placed) == {"C Garage": 59, "C Site": 29, "B Site": 11, "A Site": 1}
+    bot = views["alarmbotPlaced"][EVERYONE]
+    assert not bot["unknown"] and bot["total"] == 100 and areas(bot)["B Site"] == 76
     assert "C Garage" in {u["room"] for u in placed["usual"]}  # seen on the VOD of 2934574 map 5, round 2
     assert areas(views["start"]["edith"]) == {"A Site": 17, "C Site": 14, "B Site": 2, "C Garage": 1}
     times = haven["views"]["kills"]["edith"]
@@ -227,9 +229,9 @@ def check(data, full_buy_defence):
     assert sum(n for name, n in areas(all_setups).items() if name.endswith(", no alarmbot")) == 9
     all_by_name = {a["name"]: a for a in all_setups["areas"]}
     assert {s["name"]: len({tuple(r) for r in s["rounds"]}) for s in all_by_name["C Garage turret, B Site alarmbot"]["swarms"]} == {
-        "B Site": 40, "C Site": 26, "C Garage": 5, "A Long": 1, "C Cubby": 1, "Mid Doors": 1}
+        "B Site": 40, "C Site": 25, "C Garage": 5, "A Long": 1, "C Cubby": 1, "C Long": 1, "Mid Doors": 1}
     assert {s["name"]: len({tuple(r) for r in s["rounds"]}) for s in all_by_name["C Site turret, B Site alarmbot"]["swarms"]} == {
-        "C Site": 13, "B Site": 8, "C Garage": 4, "C Cubby": 1}
+        "C Site": 13, "B Site": 8, "C Garage": 4, "C Long": 1}
     assert {s["name"]: len({tuple(r) for r in s["rounds"]}) for s in all_by_name["C Garage turret, no alarmbot"]["swarms"]} == {"C Site": 2}
     jazzy_setups = views["setup"]["Jazzyk1ns"]
     melya_setups = views["setup"]["melya"]
@@ -246,9 +248,9 @@ def check(data, full_buy_defence):
     assert sum(n for name, n in areas(full_setups).items() if name.endswith(", no alarmbot")) == 3
     full_by_name = {a["name"]: a for a in full_setups["areas"]}
     assert {s["name"]: len({tuple(r) for r in s["rounds"]}) for s in full_by_name["C Garage turret, B Site alarmbot"]["swarms"]} == {
-        "B Site": 35, "C Site": 22, "C Garage": 5, "C Cubby": 1, "Mid Doors": 1}
+        "B Site": 35, "C Site": 21, "C Garage": 5, "C Cubby": 1, "C Long": 1, "Mid Doors": 1}
     assert {s["name"]: len({tuple(r) for r in s["rounds"]}) for s in full_by_name["C Site turret, B Site alarmbot"]["swarms"]} == {
-        "C Site": 12, "B Site": 5, "C Garage": 3, "C Cubby": 1}
+        "C Site": 12, "B Site": 5, "C Garage": 3, "C Long": 1}
     assert {s["name"]: len({tuple(r) for r in s["rounds"]}) for s in full_by_name["C Garage turret, no alarmbot"]["swarms"]} == {"C Site": 2}
     for map_views in (haven["views"], haven["fullBuys"]["views"]):
         for by_time in map_views["setup"].values():

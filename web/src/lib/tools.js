@@ -1,4 +1,5 @@
 // What a coach can look at. `view` is the key in scouting.json; a map without that view hides it.
+// `margin` says how far an estimate can be out, and `within` is that distance in cm, drawn as a ring round the marker.
 // To add a gadget: export its views in analysis/export_web.py, then add one entry here.
 export const TOOLS = [
   { id: "setup", name: "Whole setup", agent: "Killjoy", modes: [{ view: "setup", name: "Whole setup" }] },
@@ -7,18 +8,26 @@ export const TOOLS = [
     name: "Turret",
     agent: "Killjoy",
     modes: [
+      { view: "placed", name: "Where it sits", estimated: true, within: 100, margin: "usually 0.2 metres, up to 1 metre, from 11 turrets on video" },
       { view: "turret", name: "Where they stood" },
-      { view: "placed", name: "Where it sits", estimated: true },
     ],
   },
-  { id: "alarmbot", name: "Alarmbot", agent: "Killjoy", modes: [{ view: "alarmbot", name: "Where they stood" }] },
+  {
+    id: "alarmbot",
+    name: "Alarmbot",
+    agent: "Killjoy",
+    modes: [
+      { view: "alarmbotPlaced", name: "Where it sits", estimated: true, within: 100, margin: "usually 0.5 metres, up to 1 metre, from 10 alarmbots on video" },
+      { view: "alarmbot", name: "Where they stood" },
+    ],
+  },
   {
     id: "nanoswarm",
     name: "Nanoswarm",
     agent: "Killjoy",
     modes: [
+      { view: "landing", name: "Where it lands", estimated: true, margin: "about half are within 5 metres, from 25 swarms that hurt someone" },
       { view: "nanoswarm", name: "Where they stood" },
-      { view: "landing", name: "Where it lands", estimated: true },
     ],
   },
   {

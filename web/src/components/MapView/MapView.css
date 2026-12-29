@@ -113,6 +113,11 @@
   stroke: #fff;
   stroke-width: 45;
 }
+.map .margin {
+  fill: none;
+  stroke: var(--focus);
+  stroke-width: calc(30px / var(--k));
+}
 .map .dot {
   fill: var(--heat);
   fill-opacity: 0.8;

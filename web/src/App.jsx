@@ -48,8 +48,8 @@ export default function App() {
       <Header team={data.team} maps={Object.keys(data.maps)} map={asked.map} onMap={(id) => setAsked((was) => ({ map: id, fullBuys: was.fullBuys }))} fullBuys={asked.fullBuys} onRounds={(fullBuys) => ask({ fullBuys })} />
       <div className="board">
         <Filters now={now} onAsk={ask} />
-        <Summary view={mode.view} estimated={mode.estimated} player={player} found={found} map={map} />
-        <MapView key={asked.map} id={asked.map} plan={map.plan} grid={data.grid} view={mode.view} found={found} picked={picked?.name} onPick={pick} />
+        <Summary view={mode.view} estimated={mode.estimated} margin={mode.margin} player={player} found={found} map={map} />
+        <MapView key={asked.map} id={asked.map} plan={map.plan} grid={data.grid} view={mode.view} within={mode.within} found={found} picked={picked?.name} onPick={pick} />
         <Places mode={mode} found={found} picked={picked?.name} onPick={pick} />
         <Evidence ref={proof} view={mode.view} found={found} group={picked} matches={map.matches} />
       </div>
