@@ -163,6 +163,21 @@
   paint-order: stroke;
   pointer-events: none;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .map .area {
+    transition: fill 0.2s ease-out;
+  }
+  .map .label,
+  .map .spot,
+  .map .sight {
+    animation: appear 0.2s ease-out;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
 .map .label tspan:first-child {
   font-weight: 600;
 }
