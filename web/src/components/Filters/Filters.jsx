@@ -5,7 +5,7 @@ import Menu from "../Choice/Menu.jsx";
 import "./Filters.css";
 
 // Agents and weapons are two separate groups, both always in view. Only the one being read opens its own questions.
-// Who and when only narrow the answer, so they are menus below. A question with one answer is left out.
+// Who comes first, as a coach prepares for a player. When only narrows kills, so it comes last. A question with one answer is left out.
 export default function Filters({ now, of, onAsk }) {
   const { tools, tool, mode, people, player, times, time } = now;
   const agents = [...new Set(tools.map((t) => t.agent).filter(Boolean))].map((name) => ({ id: name, name }));
@@ -21,6 +21,7 @@ export default function Filters({ now, of, onAsk }) {
   const show = has(tool.modes) && <Choice label="Show" options={tool.modes.map((m) => ({ id: m.view, name: m.name }))} chosen={mode.view} onChoose={(view) => onAsk({ view, player, time: ANY_TIME })} />;
   return (
     <section className="filters" aria-label="Filters">
+      {has(who) && <Menu label="Player" options={who} chosen={player} onChoose={(id) => onAsk({ player: id })} />}
       <div className="kind">
         <Choice icons label="Agents" options={agents} chosen={tool.agent} onChoose={(name) => name !== tool.agent && open(tools.find((t) => t.agent === name))} />
         {!agents.length && <p className="soft">No Killjoy rounds here.</p>}
@@ -32,7 +33,6 @@ export default function Filters({ now, of, onAsk }) {
         {!weapons.length && <p className="soft">{of ? "Not counted for all pro teams yet." : "No Operator rounds here."}</p>}
         {tool.weapon && show}
       </div>
-      {has(who) && <Menu label="Player" options={who} chosen={player} onChoose={(id) => onAsk({ player: id })} />}
       {has(when) && <Menu label="Time after the barriers drop" options={when} chosen={time} onChoose={(id) => onAsk({ time: id })} />}
     </section>
   );

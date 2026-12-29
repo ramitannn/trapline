@@ -43,7 +43,9 @@ export default function Menu({ label, options, chosen, onChoose }) {
         onBlur={() => setActive(null)}
         onKeyDown={onKeyDown}
       >
-        {options[at].name}, {options[at].detail}
+        <span>
+          {options[at].name} <small>{options[at].detail}</small>
+        </span>
       </button>
       <ul id={`${id}list`} role="listbox" aria-labelledby={`${id}label`} hidden={!open}>
         {options.map((o, i) => (

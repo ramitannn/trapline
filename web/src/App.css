@@ -58,7 +58,6 @@
     flex: none;
     flex-direction: column;
     gap: 0.875rem;
-    padding-bottom: 1.25rem;
   }
   .kind > p,
   .kind > .choice:first-child {
