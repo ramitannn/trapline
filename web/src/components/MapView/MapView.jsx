@@ -11,7 +11,7 @@ const line = (points, end = "") => `M${points.map((p) => p.join()).join(" ")}${e
 const lines = (list, end) => list.map((points) => line(points, end)).join("");
 
 // Every map is drawn the same way up, defenders at the top, from the floor plan in scouting.json.
-// Layers, bottom to top: floor, rooms, site letters, heat, turret view, boxes and ledges, walls, dots, markers, label.
+// Layers, bottom to top: floor, rooms, plant sites and their letters, heat, turret view, boxes and ledges, walls, dots, markers, label.
 // At rest the map names only the sites. A room shows its shape and its label while it is pointed at, or once chosen.
 // Zooming in enlarges the floor and the heat. Text, dots and lines keep their size on screen, so close spots come apart.
 export default function MapView({ id, plan, grid, view, within, many, found, picked, chosen, onPick, open, onOpen, spots = [], spot, onAim }) {
@@ -59,11 +59,6 @@ export default function MapView({ id, plan, grid, view, within, many, found, pic
             </clipPath>
           </defs>
           <path className="floor" d={floor} fillRule="evenodd" />
-          <g clipPath="url(#floor)">
-            {plan.sites.map(([a, b, c, d]) => (
-              <rect key={a} className="site" x={a} y={b} width={c - a} height={d - b} />
-            ))}
-          </g>
           {Object.entries(plan.rooms).map(([name, shape]) => {
             const mark = marks.find((r) => r.name === name);
             const state = ["area", heat && "under-heat", mark && (mark.part || !mark.weak) && "setup-area", name === near && "near"].filter(Boolean).join(" ");
@@ -87,6 +82,11 @@ export default function MapView({ id, plan, grid, view, within, many, found, pic
             };
             return <path key={name} className={state} clipPath="url(#floor)" d={lines(shape, "Z")} fillRule="evenodd" onPointerEnter={() => setNear(name)} onPointerLeave={() => setNear(null)} {...act} />;
           })}
+          <g className="quiet" clipPath="url(#floor)">
+            {plan.sites.map(([a, b, c, d]) => (
+              <rect key={a} className="site" x={a} y={b} width={c - a} height={d - b} />
+            ))}
+          </g>
           {siteLetters(plan).map(({ letter, at }) => (
             <text key={letter} className="letter" transform={still(at)} dy=".35em">
               {letter}

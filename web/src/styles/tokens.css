@@ -22,8 +22,8 @@
   --blue: #1d76bb;
 
   /* map */
-  --site: #e3e9ed; /* plant areas */
-  --site-letter: #a7b4bc; /* A, B, C on them */
+  --site: rgb(42 74 94 / 0.13); /* plant areas: see-through, so they show on white and on a coloured room */
+  --site-letter: #97a6af; /* A, B, C on them */
   --picked: #b5e6fa; /* the room being read */
   --picked-pale: #eaf6fc; /* the same room under heat, so the two colours do not mix to grey */
   --focus: #1d76bb; /* keyboard focus, and the usual-spot marker */
