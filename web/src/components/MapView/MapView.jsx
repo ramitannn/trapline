@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useZoom } from "../../hooks/useZoom.js";
 import { WEAK, distinct, plural, setupMarks } from "../../lib/findings.js";
 import { paint } from "../../lib/heat.js";
-import { LAYOUT, mapBox, platePoint, plateSize, settle, squares, startOn } from "../../lib/mapLayout.js";
+import { LAYOUT, mapBox, platePoint, plateSize, reach, settle, startOn } from "../../lib/mapLayout.js";
 import MapKey from "./MapKey.jsx";
 import Plate from "./Plate.jsx";
 import ZoomButtons from "./ZoomButtons.jsx";
@@ -16,15 +16,15 @@ const lines = (list, end) => list.map((points) => line(points, end)).join("");
 // Zooming in enlarges the floor and the heat. Text, dots and lines keep their size on screen, so close spots come apart.
 export default function MapView({ id, plan, grid, view, within, many, found, picked, onPick, open, onOpen, spots = [], spot, onAim }) {
   const [focused, setFocused] = useState(null);
-  const [near, setNear] = useState(null); // the room whose square the pointer or the keyboard is on
+  const [near, setNear] = useState(null); // the room whose heat the pointer or the keyboard is on
   const heat = useMemo(() => found.heat && paint(found.heat), [found]);
   const box = useMemo(() => mapBox(plan.outline), [plan]);
   const { svg, view: at, viewBox, handlers, show, ...zoom } = useZoom(box);
   const still = ([x, y]) => `translate(${x} ${y}) scale(${1 / at.k})`;
-  const plate = (name, weak) => platePoint(id, name, weak, plan.labels);
+  const plate = (name, weak) => platePoint(id, name, weak, plan.labels, frames.find((f) => f.name === name));
   const floor = lines(plan.outline, "Z");
   // The heat comes first. Markers wait behind "See more", one room at a time, and one turret view at a time.
-  const frames = squares(found.usual || []);
+  const frames = reach(found.usual || []);
   const setupMode = view === "setup";
   const { dots = [], total } = found;
   const selected = found.areas.find((a) => a.name === picked) || found.areas[0];
@@ -35,7 +35,7 @@ export default function MapView({ id, plan, grid, view, within, many, found, pic
   const textOf = (r) => (setupMode && (r.part || !r.weak) ? [r.name, ...r.lines] : null);
   const plates = settle(rooms.map((r) => ({
     at: plate(r.name, r.weak),
-    size: plateSize(textOf(r) || (r.weak ? [`${r.name} ${r.n}`] : [r.name, `${r.n} of ${total}`]), r.weak).map((s) => s / at.k),
+    size: plateSize(textOf(r) || [`${r.name} ${r.n}`], r.weak).map((s) => s / at.k),
   })));
 
   // A place chosen in the list may be outside a zoomed map.
@@ -103,14 +103,14 @@ export default function MapView({ id, plan, grid, view, within, many, found, pic
               <circle key={`${x},${y}`} className="dot" transform={still([x, y])} r={95 * Math.sqrt(n)} />
             ))}
           </g>
-          {frames.map(({ name, x, y, side }) => (
+          {frames.map(({ name, x, y, width, height }) => (
             <rect
               key={name}
               className="more"
               x={x}
               y={y}
-              width={side}
-              height={side}
+              width={width}
+              height={height}
               role="button"
               tabIndex={0}
               aria-expanded={open && name === picked}
@@ -135,17 +135,15 @@ export default function MapView({ id, plan, grid, view, within, many, found, pic
           ))}
           {rooms.map((r, i) => (
             <g key={`${id}${r.name}${r.weak}`} transform={still(plates[i])}>
-              <Plate {...r} total={total} textLines={textOf(r)} interactive={!setupMode}
+              <Plate {...r} textLines={textOf(r)} interactive={!setupMode}
                 picked={setupMode ? !r.weak : r.name === picked} focused={r.name === focused} onPick={onPick} />
             </g>
           ))}
-          {frames.filter((f) => f.name === near || f.name === picked).map(({ name, x, y, side }) => (
-            <g key={name} className={name === near ? "frame" : "frame waiting"} aria-hidden="true">
-              <rect className="edge" x={x} y={y} width={side} height={side} />
-              <g className="tag" transform={still([x + side / 2, y + side])}>
-                <rect />
-                <text dy="1.15em">{open && name === picked ? "See less" : "See more"}</text>
-              </g>
+          {frames.filter((f) => f.name === near || f.name === picked).map(({ name, x, y, width, height }) => (
+            <g key={name} className={name === near ? "tag" : "tag waiting"} aria-hidden="true" transform={still([x + width / 2, y + height])}
+              onPointerEnter={() => setNear(name)} onPointerLeave={() => setNear(null)} onClick={() => onOpen(name, !(open && name === picked))}>
+              <rect />
+              <text dy="1.1em">{open && name === picked ? "See less" : "See more"}</text>
             </g>
           ))}
         </svg>

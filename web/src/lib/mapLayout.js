@@ -20,15 +20,16 @@ export const LAYOUT = {
 // Every map is drawn with the defenders at the top. Fracture has no such side.
 export const startOn = (mapId) => (mapId === "fracture" ? "Defenders start in the middle, attackers at both ends" : "Defenders start at the top");
 
-export function platePoint(mapId, name, weak, labels) {
+// A room with likely spots has its plate just above them (their box), so the plate never hides a marker.
+export function platePoint(mapId, name, weak, labels, box) {
   const { plates = {}, thin = {} } = LAYOUT[mapId] || {};
-  return (weak && thin[name]) || plates[name] || labels[name];
+  return (weak && thin[name]) || plates[name] || (box && [box.x + box.width / 2, box.y - 100]) || labels[name];
 }
 
 // About how big a plate is drawn, half the width and half the height. The letter sizes are those in MapView.css.
 export function plateSize(lines, weak) {
-  const letter = lines.length > 2 ? 270 : weak && lines.length === 1 ? 235 : 330;
-  return [Math.max(...lines.map((l) => l.length)) * letter * 0.28 + 110, lines.length * letter * 0.55 + 65];
+  const letter = lines.length > 1 ? 240 : weak ? 235 : 280;
+  return [Math.max(...lines.map((l) => l.length)) * letter * 0.28 + 80, lines.length * letter * 0.55 + 45];
 }
 
 // Push plates that cover each other apart, each by half and the shorter way. plates: [{ at: [x, y], size: [half width, half height] }]
@@ -50,13 +51,13 @@ export function settle(plates) {
   return at;
 }
 
-// One square per room round its likely spots, so the map can offer their details without drawing them. [{ name, x, y, side }]
-export function squares(usual, margin = 250, least = 1000) {
+// One box per room round its likely spots, the part of the map that answers to See more. It is not drawn. [{ name, x, y, width, height }]
+export function reach(usual, margin = 250, least = 900) {
   return [...new Set(usual.map((u) => u.room))].map((name) => {
     const at = usual.filter((u) => u.room === name).map((u) => u.at);
     const [[left, right], [top, bottom]] = [0, 1].map((i) => [Math.min(...at.map((p) => p[i])), Math.max(...at.map((p) => p[i]))]);
-    const side = Math.max(right - left + 2 * margin, bottom - top + 2 * margin, least);
-    return { name, x: (left + right - side) / 2, y: (top + bottom - side) / 2, side };
+    const [width, height] = [right - left, bottom - top].map((s) => Math.max(s + 2 * margin, least));
+    return { name, x: (left + right - width) / 2, y: (top + bottom - height) / 2, width, height };
   });
 }
 

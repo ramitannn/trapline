@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { spotsIn, clock, context, distinct, evidence, facts, headline, setupMarks } from "../src/lib/findings.js";
 import { COUNTERS, countersFor } from "../src/lib/counters.js";
-import { settle, squares } from "../src/lib/mapLayout.js";
+import { reach, settle } from "../src/lib/mapLayout.js";
 import { resolve } from "../src/lib/tools.js";
 import { MAX, move, reveal, whole, zoom } from "../src/lib/zoom.js";
 
@@ -137,9 +137,9 @@ test("plates that cover each other are pushed apart, and the rest stay put", () 
   assert.deepEqual([a, b, c], [[0, -35], [20, 65], [900, 0]]);
 });
 
-test("each room with likely spots gets one square that holds them all", () => {
+test("each room with likely spots gets one box that holds them all", () => {
   const usual = [{ room: "X", at: [0, 0] }, { room: "X", at: [2000, 100] }, { room: "Y", at: [50, 50] }];
-  assert.deepEqual(squares(usual), [{ name: "X", x: -250, y: -1200, side: 2500 }, { name: "Y", x: -450, y: -450, side: 1000 }]);
+  assert.deepEqual(reach(usual), [{ name: "X", x: -250, y: -400, width: 2500, height: 900 }, { name: "Y", x: -400, y: -400, width: 900, height: 900 }]);
 });
 
 test("the busiest spot is explained until another in the same room is pointed at", () => {
