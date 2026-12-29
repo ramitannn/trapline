@@ -7,6 +7,7 @@ import MapKey from "./MapKey.jsx";
 import ZoomButtons from "./ZoomButtons.jsx";
 import "./MapView.css";
 
+const MOVED = 50; // cm. A shot line shifted by more than this to clear a wall is drawn dashed
 const line = (points, end = "") => `M${points.map((p) => p.join()).join(" ")}${end}`;
 const lines = (list, end) => list.map((points) => line(points, end)).join("");
 
@@ -101,8 +102,8 @@ export default function MapView({ id, plan, grid, view, within, many, found, pic
             <path className="box" d={lines(plan.boxes, "Z") + lines(plan.ledges)} />
             <path className="wall" d={floor + lines(plan.walls)} />
             <path className="barrier" d={lines(plan.barriers)} />
-            {shots.filter((shot) => shot.whole).map(({ s: [x, y, toX, toY] }, i) => (
-              <g key={i} className="shot">
+            {shots.filter((shot) => shot.whole).map(({ s: [x, y, toX, toY, , moved] }, i) => (
+              <g key={i} className={moved === null || moved > MOVED ? "shot moved" : "shot"}>
                 <path d={`M${x} ${y}L${toX} ${toY}`} />
                 <circle transform={still([toX, toY])} r="60" />
               </g>
@@ -139,7 +140,7 @@ export default function MapView({ id, plan, grid, view, within, many, found, pic
         <p className="hint">Scroll to zoom, drag to move, point at a room to see its name</p>
         <ZoomButtons k={at.k} {...zoom} />
       </div>
-      <MapKey start={startOn(id)} empty={!found.areas.length} heat={!!heat} usual={spots.length > 0} weakSpot={spots.some((u) => u.rounds < WEAK)} sight={spot?.sees?.length > 0} tunnels={plan.tunnels?.length > 0} barriers={plan.barriers.length > 0} kills={view === "kills"} shots={shots.length > 0} setup={setupMode} />
+      <MapKey start={startOn(id)} empty={!found.areas.length} heat={!!heat} usual={spots.length > 0} weakSpot={spots.some((u) => u.rounds < WEAK)} sight={spot?.sees?.length > 0} tunnels={plan.tunnels?.length > 0} barriers={plan.barriers.length > 0} kills={view === "kills"} shots={shots.length > 0} movedShot={shots.some(({ s, whole }) => whole && (s[5] === null || s[5] > MOVED))} setup={setupMode} />
     </section>
   );
 }

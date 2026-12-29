@@ -8,6 +8,7 @@ sight it was 285, and with the player's aim it was 74. It failed all 4 on Fractu
 sight, so rivals() names both and no direction is shown.
 """
 import math
+from functools import cache
 
 from callouts import PLANS, area
 
@@ -29,6 +30,33 @@ def hidden(map_name, a, b):
             if side(*a, *b, x0, y0) != side(*a, *b, x1, y1) and side(x0, y0, x1, y1, *a) != side(x0, y0, x1, y1, *b):
                 return True
     return False
+
+
+@cache
+def walls(map_name):
+    plan = PLANS[map_name]
+    return [piece for line in [[*loop, loop[0]] for loop in plan.OUTLINE] + plan.WALLS for piece in zip(line, line[1:])]
+
+
+def blocked(map_name, a, b):
+    """True if a wall, thin ones too, stands between two spots."""
+    side = lambda p, q, r: (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]) > 0
+    return any(side(a, b, p) != side(a, b, q) and side(p, q, a) != side(p, q, b) for p, q in walls(map_name))
+
+
+@cache
+def clear_shot(map_name, a, b, most=150):
+    """Return both ends of a shot, each moved up to `most` cm to clear the walls, and how far they moved together.
+
+    A recorded spot can be a split second old, which is over a metre for a runner. Where that does not help, nothing moves and the last value is None.
+    """
+    ring = [(0, 0)] + [(r * math.cos(t * math.pi / 8), r * math.sin(t * math.pi / 8)) for r in range(25, most + 1, 25) for t in range(16)]
+    spots = lambda at: [(round(math.hypot(*d)), (round(at[0] + d[0], -1), round(at[1] + d[1], -1))) for d in ring]
+    near = [[s for s in spots(at) if s[0] == 0 or not blocked(map_name, at, s[1])] for at in (a, b)]  # never moved through a wall
+    for moved, p, q in sorted((i + j, p, q) for i, p in near[0] for j, q in near[1]):
+        if not blocked(map_name, p, q):
+            return p, q, moved
+    return spots(a)[0][1], spots(b)[0][1], None
 
 
 def facing(map_name, at):
@@ -99,6 +127,10 @@ def check():
     assert not rivals("haven", garage) and set(rivals("fracture", (3000, -7700))) == {"A Rope", "A Dish"}
     under = view("fracture", (-5600, -8800), facing("fracture", (-5600, -8800)))
     assert "B Tunnel" not in places("fracture", under)  # it runs below the floor of B Canteen
+
+    # a real shot shape on Haven: into C Cubby past the corner of C Long, one metre short of a clear path
+    p, q, moved = clear_shot("haven", (-3530, -9370), (-2070, -6410))
+    assert blocked("haven", (-3530, -9370), (-2070, -6410)) and not blocked("haven", p, q) and 0 < moved <= 200
 
 
 if __name__ == "__main__":

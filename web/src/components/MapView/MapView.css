@@ -164,6 +164,9 @@
   stroke-width: calc(24px / var(--k));
   animation: appear 0.2s;
 }
+.map .shot.moved path {
+  stroke-dasharray: calc(90px / var(--k)) calc(60px / var(--k));
+}
 .map .shot circle {
   stroke-width: 24;
 }
@@ -234,6 +237,10 @@
   border: solid transparent;
   border-width: 6px 0 6px 11px;
   border-left-color: var(--ink);
+}
+.key-moved {
+  width: 18px;
+  border-top: 2px dashed var(--ink);
 }
 .key-usual {
   width: 12px;

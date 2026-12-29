@@ -16,7 +16,7 @@ from functools import cache, partial
 from itertools import groupby
 
 from callouts import CALLOUTS, PLANS, ROOMS, area as area_on
-from facing import facing, places, rivals, view as turret_view
+from facing import clear_shot, facing, places, rivals, view as turret_view
 from heatmap import GRID, KEEP, LANDING_BLUR, effects, heat, last_casts, load as load_killjoy, open_floor, rounds_at, usual_spots
 from operator_profile import BUCKETS, bucket, load as load_operator, rounds_by, spot
 from parse_match import FLYQUEST_RED, OUT
@@ -198,12 +198,15 @@ def operator_views(map_name, matches, full_buys=None):
     def operator_group(rows):
         areas = {p: [(by_series[s], n) for s, _, n in r] for p, r in rounds_by(rows, spot).items()}
         # rounded to 50 cm, so the page holds no exact positions
-        near = lambda r, *names: [round(float(r[n]) / 50) * 50 for n in names]
-        dots = Counter(tuple(near(r, "x", "y")) for r in rows if r["x"])
+        dots = Counter((round(float(r["x"]) / 50) * 50, round(float(r["y"]) / 50) * 50) for r in rows if r["x"])
         found = group(len({(r["game_id"], r["round"]) for r in rows}), areas) | {"dots": [[*p, n] for p, n in dots.items()]}
-        for a in found["areas"] if rows and "victim_x" in rows[0] else []:  # each kill: from, to, and the room the victim was in
-            a["shots"] = [[*near(r, "x", "y", "victim_x", "victim_y"), area_on(map_name, float(r["victim_x"]), float(r["victim_y"]))]
-                          for r in rows if r["x"] and r["victim_x"] and spot(r) == a["name"]]
+        for a in found["areas"] if rows and "victim_x" in rows[0] else []:  # each kill: from, to, the room the victim was in, cm moved
+            a["shots"] = []
+            for r in rows:
+                if r["x"] and r["victim_x"] and spot(r) == a["name"]:
+                    ends = [(float(r[f"{who}x"]), float(r[f"{who}y"])) for who in ("", "victim_")]
+                    start, end, moved = clear_shot(map_name, *ends)
+                    a["shots"].append([*start, *end, area_on(map_name, *ends[1]), moved])
         return found
 
     def players(rows):
