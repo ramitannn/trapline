@@ -35,7 +35,6 @@
 }
 /* Wide screens get a workspace: the question on the left, the map in the middle, the proof on the right. */
 @media (min-width: 1200px) {
-  .header,
   .filters {
     padding: 1rem 1.125rem;
     border: 1px solid var(--line);

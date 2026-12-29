@@ -44,7 +44,7 @@ export default function Menu({ label, options, chosen, onChoose }) {
         onKeyDown={onKeyDown}
       >
         <span>
-          {options[at].name} <small>{options[at].detail}</small>
+          {options[at].name} {options[at].detail && <small>{options[at].detail}</small>}
         </span>
       </button>
       <ul id={`${id}list`} role="listbox" aria-labelledby={`${id}label`} hidden={!open}>
@@ -60,7 +60,7 @@ export default function Menu({ label, options, chosen, onChoose }) {
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => choose(i)}
           >
-            {o.name} <small>{o.detail}</small>
+            {o.name} {o.detail && <small>{o.detail}</small>}
           </li>
         ))}
       </ul>

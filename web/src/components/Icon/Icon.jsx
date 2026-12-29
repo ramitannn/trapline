@@ -1,7 +1,8 @@
 import "./Icon.css";
 
-// Our own line drawings on a 24 by 24 grid, keyed by tool id, agent name or group name: the lines, then any solid parts. None is traced from game art.
+// Our own line drawings on a 24 by 24 grid, keyed by tool id, agent name or group name, and the project's own mark: the lines, then any solid parts. None is traced from game art.
 const ICONS = {
+  Trapline: ["M3.5 4v16M20.5 4v16M3.5 12H8M16 12h4.5", "M12 6.5l5.5 5.5-5.5 5.5L6.5 12z"],
   Agents: "M8.5 8a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0M5 20c0-4 3-6 7-6s7 2 7 6",
   Weapons: "M6 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0M12 2.5v6M12 15.5v6M2.5 12h6M15.5 12h6",
   Killjoy: "M19.5 7.5a5 5 0 0 1-6.6 6.2L7 19.6a1.9 1.9 0 0 1-2.7-2.7l5.9-5.9a5 5 0 0 1 6.2-6.6L13.5 7.3l.6 2.6 2.6.6z",

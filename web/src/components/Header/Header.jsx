@@ -1,5 +1,5 @@
-import Choice from "../Choice/Choice.jsx";
 import Menu from "../Choice/Menu.jsx";
+import Icon from "../Icon/Icon.jsx";
 import "./Header.css";
 
 const title = (id) => id[0].toUpperCase() + id.slice(1);
@@ -11,15 +11,20 @@ const size = ({ defence, views, pros }, asPros) => (Object.keys(views).length &&
 export default function Header({ team, maps, map, onMap, pros, canPick, onTeam, fullBuys, onRounds }) {
   return (
     <header className="header">
-      <div>
-        <p className="brand">Trapline</p>
-        <h1>
-          {pros ? "All pro teams" : team} on {title(map)}, defence
-        </h1>
+      <div className="brand">
+        <Icon name="Trapline" />
+        <div>
+          <p>Trapline</p>
+          <h1>
+            {pros ? "All pro teams" : team} on {title(map)}, defence
+          </h1>
+        </div>
       </div>
-      <Menu label="Map" options={Object.entries(maps).map(([id, m]) => ({ id, name: title(id), detail: size(m, pros) }))} chosen={map} onChoose={onMap} />
-      {canPick && <Choice label="Team" options={[{ id: "own", name: team }, { id: "pros", name: "All pro teams" }]} chosen={pros ? "pros" : "own"} onChoose={(id) => onTeam(id === "pros")} />}
-      <Choice label="Rounds" options={ROUNDS} chosen={fullBuys ? "fullBuys" : "all"} onChoose={(id) => onRounds(id === "fullBuys")} />
+      <div className="bar">
+        <Menu label="Map" options={Object.entries(maps).map(([id, m]) => ({ id, name: title(id), detail: size(m, pros) }))} chosen={map} onChoose={onMap} />
+        {canPick && <Menu label="Team" options={[{ id: "own", name: team }, { id: "pros", name: "All pro teams" }]} chosen={pros ? "pros" : "own"} onChoose={(id) => onTeam(id === "pros")} />}
+        <Menu label="Rounds" options={ROUNDS} chosen={fullBuys ? "fullBuys" : "all"} onChoose={(id) => onRounds(id === "fullBuys")} />
+      </div>
     </header>
   );
 }
