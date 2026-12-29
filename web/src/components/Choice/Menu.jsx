@@ -53,6 +53,7 @@ export default function Menu({ label, options, chosen, onChoose }) {
             role="option"
             aria-selected={i === at}
             className={i === active ? "active" : undefined}
+            ref={i === active ? (node) => node?.scrollIntoView({ block: "nearest" }) : undefined}
             onMouseEnter={() => setActive(i)}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => choose(i)}

@@ -8,18 +8,28 @@ const ERROR = {
   landing: "median 4.7 m (95% CI 3.6 to 5.4 m), RMSE 8.9 m, maximum 33.3 m. n = 25 swarms that hurt someone",
 };
 
-export function notesFor(tool, view, player, fullBuysOnly) {
+// What a coach should know about one floor plan.
+const MAP_NOTES = {
+  corrode: "This is Corrode as it is since patch 13.08 (October 2026). Every match here was played before that, on the older layout.",
+  abyss: "This is Abyss as it is since late 2025. Earlier matches were played on an older layout.",
+  icebox: "Icebox has floors above each other. The plan is flat, so a spot can be on either one.",
+};
+
+export function notesFor(tool, view, player, { fullBuysOnly, of, teams, players }, id) {
   const killjoy = tool.agent === "Killjoy";
   const has = (...views) => views.includes(view);
   return [
+    MAP_NOTES[id],
     has("setup") && "Turret and alarmbot rooms show where the player stood, not where the gadget landed.",
     has("placed", "alarmbotPlaced") && `Spots are estimated: the player's aim is followed to the floor, a wall or the edge of the gadget's reach, about ${has("placed") ? "4.5" : "10"} metres. ${has("placed") ? "The 11 turrets visible" : "The 10 alarmbots"} in one Haven match were compared with the video's minimap: every room was right, and most spots were within a metre.`,
     ERROR[view] && `Margin of error in full: ${ERROR[view]}. Half of the tested estimates missed by less than the median. The 95% confidence interval (CI) is the range that likely holds the true median. RMSE is the typical miss with big misses counting more, and n is how many were tested.`,
     has("placed", "alarmbotPlaced") && "The aim height was tuned on almost the same gadgets the error is measured on, so expect somewhat larger errors in other matches.",
     has("placed") && "Where the player aimed up, the turret is put on the box in that line, up to 4.5 metres away. If there is no box there, the round is left out.",
-    has("placed") && "The turret's direction is predicted, not recorded: it is taken to face the nearest barrier. Compared with 244 defence turrets that hurt someone, from all teams on Haven and Ascent, 207 had their target inside the predicted view. A turret turned another way will be wrong.",
+    has("placed") && "The turret's direction is predicted, not recorded: it is taken to face the nearest barrier it can see. Compared with 342 defence turrets that hurt someone, from all teams on five maps, 305 had their target inside the predicted view. A turret turned another way will be wrong.",
     has("placed") && "The view is 100 degrees wide and stops at walls. Boxes are not taken into account, so it may see less. No firing range is published, so the view is cut at 50 metres.",
     has("placed", "alarmbotPlaced") && "A blue marker means 10 or more estimated spots fall within 1.5 metres of it. A white marker means 5 to 9, which is weak evidence, and shows only while its room is picked.",
+    has("placed", "alarmbotPlaced") && of && player === EVERYONE && "With every pro player together, only spots used in 2% of the rounds or more get a marker, and the map shows only the rooms with 2% or more. The list has them all. Pick a room to see what its turrets can see.",
+    has("turret", "placed") && "The data records no turret damage before patch 12.05 (March 2026), so older rounds are left out when damage is counted.",
     has("landing", "setup") && "Landing spots are estimated from where the player stood and aimed. Tested on 25 buy-phase swarms that hurt someone, about half were within 5 metres. Throws that bounce off a wall can be wrong.",
     has("turret", "alarmbot", "nanoswarm") && "Spots show where the player stood, not where the ability landed.",
     killjoy && "Only the time before the barriers drop is counted. If a gadget was moved, its last spot counts.",
@@ -29,6 +39,7 @@ export function notesFor(tool, view, player, fullBuysOnly) {
     has("start") && "Spots show where the player stood at the moment the barriers drop. Players may move straight after.",
     has("start") && player === EVERYONE && "Two players can have an Operator in the same round, so places can add up to more than the total.",
     has("kills") && "Spots show where the player stood when they got a kill. Angles held without a kill are missing, so this is not a full picture of where they wait. Kills after the round was already won are left out.",
+    of && `All pro teams means every team in the data that defended here with Killjoy, 2025 and 2026: ${teams} teams, ${players} players. Players with under 20 rounds count in the total but are not listed.`,
     fullBuysOnly && "Full buys only: rounds where the team's gear was worth 20,000 or more when the barriers dropped.",
     "Place names follow the walls, doors and barriers. The game names each place but gives no borders, so those are our reading.",
     has("setup")

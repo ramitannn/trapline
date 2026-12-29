@@ -6,12 +6,12 @@ import "./Filters.css";
 
 // Always the same questions, in order: what, which moment, who, when. A question with one answer is left out.
 // The first two change what the map means, so they stay in view. Who and when only narrow it, so they are menus.
-export default function Filters({ now, onAsk }) {
+export default function Filters({ now, of, onAsk }) {
   const { tools, tool, mode, people, player, times, time } = now;
   const missing = TOOLS.some((t) => t.agent === "Killjoy") && !tools.some((t) => t.agent === "Killjoy");
   const has = (list) => list.length > 1;
   const team = (id) => (id === EVERYONE ? 0 : 1);
-  const who = Object.entries(people).sort(([a], [b]) => team(a) - team(b)).map(([id, t]) => ({ id, name: id === EVERYONE ? "Whole team" : id, detail: plural(t[ANY_TIME].total, "round") }));
+  const who = Object.entries(people).sort(([a], [b]) => team(a) - team(b)).map(([id, t]) => ({ id, name: id === EVERYONE ? (of ? "Every player" : "Whole team") : id, detail: `${of?.[id] ? `${of[id]}, ` : ""}${plural(t[ANY_TIME].total, "round")}` }));
   const when = Object.entries(times).map(([id, found]) => ({ id, name: TIMES[id], detail: plural(killsIn(found), "kill") }));
   return (
     <section className="filters" aria-label="Filters">

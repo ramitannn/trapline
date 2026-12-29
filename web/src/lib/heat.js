@@ -8,9 +8,14 @@ export function paint(heat) {
   canvas.height = heat.high;
   const pen = canvas.getContext("2d");
   const image = pen.createImageData(heat.wide, heat.high);
-  const levels = atob(heat.levels);
-  for (let i = 0; i < levels.length; i++) {
-    const t = levels.charCodeAt(i) / 255;
+  const packed = atob(heat.levels);
+  for (let i = 0, p = 0; p < packed.length; i++, p++) {
+    const level = packed.charCodeAt(p);
+    if (!level) {
+      i += packed.charCodeAt(++p) - 1; // a zero is followed by how many cold cells to skip
+      continue;
+    }
+    const t = level / 255;
     const at = Math.min(t * 4, 3.999);
     const k = Math.floor(at);
     for (let c = 0; c < 3; c++) image.data[4 * i + c] = RAMP[k][c] + (RAMP[k + 1][c] - RAMP[k][c]) * (at - k);

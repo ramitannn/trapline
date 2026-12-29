@@ -17,9 +17,37 @@ export const LAYOUT = {
   },
 };
 
+// Every map is drawn with the defenders at the top. Fracture has no such side.
+export const startOn = (mapId) => (mapId === "fracture" ? "Defenders start in the middle, attackers at both ends" : "Defenders start at the top");
+
 export function platePoint(mapId, name, weak, labels) {
-  const { plates, thin } = LAYOUT[mapId];
+  const { plates = {}, thin = {} } = LAYOUT[mapId] || {};
   return (weak && thin[name]) || plates[name] || labels[name];
+}
+
+// About how big a plate is drawn, half the width and half the height. The letter sizes are those in MapView.css.
+export function plateSize(lines, weak) {
+  const letter = lines.length > 2 ? 270 : weak && lines.length === 1 ? 235 : 330;
+  return [Math.max(...lines.map((l) => l.length)) * letter * 0.28 + 110, lines.length * letter * 0.55 + 65];
+}
+
+// Push plates that cover each other apart, each by half and the shorter way. plates: [{ at: [x, y], size: [half width, half height] }]
+export function settle(plates) {
+  const at = plates.map((p) => [...p.at]);
+  for (let turn = 0, moved = true; moved && turn < 60; turn++) {
+    moved = false;
+    for (let i = 0; i < at.length; i++)
+      for (let j = i + 1; j < at.length; j++) {
+        const gap = [0, 1].map((a) => plates[i].size[a] + plates[j].size[a] - Math.abs(at[i][a] - at[j][a]));
+        if (Math.min(...gap) <= 1) continue;
+        const axis = gap[0] < gap[1] ? 0 : 1;
+        const side = at[i][axis] <= at[j][axis] ? 1 : -1;
+        at[i][axis] -= (side * gap[axis]) / 2;
+        at[j][axis] += (side * gap[axis]) / 2;
+        moved = true;
+      }
+  }
+  return at;
 }
 
 // A box around the floor with room for the walls: left, top, width, height.

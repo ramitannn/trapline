@@ -7,7 +7,11 @@ export const distinct = (rounds) => new Set(rounds.map(String)).size;
 export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export const percent = (n, total) => `${Math.round((100 * n) / total)}%`;
 export const killsIn = (found) => found.areas.reduce((n, a) => n + a.rounds.length, 0);
-export const day = (iso) => new Date(`${iso}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+export const day = (iso) => new Date(`${iso}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
+// The rounds that could show this gadget's damage. The feed records none for turrets before patch 12.05.
+export const watched = (view, rounds, matches) => (["turret", "placed"].includes(view) ? rounds.filter(([m]) => matches[m].turretDamage !== false) : rounds);
+export const NO_TURRET_DAMAGE = "The data has no turret damage before patch 12.05 (March 2026)";
 
 // Seconds after the barriers drop, as the round clock shows them. Rounds run 1:40.
 export function clock(at) {
@@ -24,6 +28,7 @@ export function lead(found) {
 export function headline(view, player, found) {
   const team = player === EVERYONE;
   const { best, places } = lead(found);
+  if (!best && view !== "kills") return "No rounds with this gadget here.";
   if (!best) return `No Operator kills by ${team ? "anyone" : player} in this time.`;
   if (places.length > 2) return `No favourite spot: ${plural(best, "round")} each from ${places.length} places.`;
   const at = places.join(" and ");
@@ -51,7 +56,7 @@ export function setupMarks(setup) {
     mark.setupPart = mark.setupPart || setupPart;
     rooms.set(name, mark);
   };
-  add(setup.turret, "Turret", total, true);
+  if (setup.turret) add(setup.turret, "Turret", total, true);
   if (setup.alarmbot) add(setup.alarmbot, "Alarmbot", total, true);
   for (const swarm of setup.swarms) {
     const count = distinct(swarm.rounds);
@@ -69,8 +74,8 @@ export function setupMarks(setup) {
 // The same three facts for every finding: how often, out of what, and how far to trust it.
 export function facts(found, map) {
   const { best, places } = lead(found);
-  const games = new Set(found.areas.flatMap((a) => a.rounds.map((r) => r[0])));
-  const dates = [...games].map((m) => map.matches[m].date).sort();
+  const games = new Set(found.areas.flatMap((a) => a.rounds.map((r) => map.matches[r[0]].series))); // both teams of a match can be in it
+  const dates = map.matches.filter((m) => games.has(m.series)).map((m) => m.date).sort();
   const span = dates.length > 1 ? `${day(dates[0])} to ${day(dates.at(-1))}` : dates.map(day).join("");
   const weak = best < WEAK;
   return {
@@ -87,15 +92,20 @@ export function context(view, player, found, map) {
   if (view === "kills") return `${plural(killsIn(found), "kill")} in ${plural(found.total, "round")}. One round can hold more than one kill.`;
   if (view === "setup") return "Set up before the round starts. Nanoswarm spots are estimated.";
   const lines = ["Set up before the round starts."];
+  if (map.of && player === EVERYONE) lines.unshift(`${plural(map.teams, "team")}, ${plural(map.players, "Killjoy player")}.`);
   if (found.areas[0].hits) {
     const hurt = distinct(found.areas.flatMap((a) => a.hits.map((h) => h.slice(0, 2))));
-    lines.push(`It did damage in ${hurt} of ${plural(found.total, "round")}.`);
+    const all = found.areas.flatMap((a) => a.rounds);
+    const seen = distinct(watched(view, all, map.matches));
+    const whole = seen === distinct(all);
+    lines.push(seen ? `It did damage in ${hurt} of ${plural(whole ? found.total : seen, "round")}${whole ? "" : " that could show it"}.` : "");
+    if (!whole) lines.push(`${NO_TURRET_DAMAGE}.`);
   }
   if (found.unknown?.length) {
     const lost = found.unknown.reduce((sum, u) => sum + u[1], 0);
-    lines.push(`${plural(lost, "round")} could not be placed: ${found.unknown.map(([room, n]) => `${n} cast from ${room}`).join(", ")}.`);
+    lines.push(map.of ? `${plural(lost, "round")} could not be placed.` : `${plural(lost, "round")} could not be placed: ${found.unknown.map(([room, n]) => `${n} cast from ${room}`).join(", ")}.`);
   }
-  return lines.join(" ");
+  return lines.filter(Boolean).join(" ");
 }
 
 // One place's rounds, grouped by match, with what happened in each round.

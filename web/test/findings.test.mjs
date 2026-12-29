@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { clock, context, distinct, evidence, facts, headline, setupMarks } from "../src/lib/findings.js";
 import { COUNTERS, countersFor } from "../src/lib/counters.js";
+import { settle } from "../src/lib/mapLayout.js";
 import { resolve } from "../src/lib/tools.js";
 import { MAX, move, reveal, whole, zoom } from "../src/lib/zoom.js";
 
@@ -117,4 +118,21 @@ test("most of the time means over half the rounds", () => {
   const found = (total) => ({ total, areas: [{ name: "C Garage", rounds: rounds(12) }] });
   assert.equal(headline("placed", "Everyone", found(23)), "Killjoy's turret is in C Garage most of the time.");
   assert.equal(headline("placed", "Everyone", found(24)), "Killjoy's turret is in C Garage most often.");
+});
+
+test("turret damage is counted only in rounds whose patch records it", () => {
+  const old = { defence: 40, matches: [{ ...matches[0], turretDamage: false }, { ...matches[1], turretDamage: true }] };
+  const found = { total: 7, areas: [{ name: "X", rounds: [...rounds(4), ...rounds(3, 1)], hits: [[1, 2, 30, 45]] }] };
+  assert.match(context("placed", "p", found, old), /It did damage in 1 of 3 rounds that could show it\. The data has no turret damage before patch 12\.05/);
+  assert.match(context("landing", "p", found, old), /It did damage in 1 of 7 rounds\.$/);
+});
+
+test("a setup without a turret still marks the rest", () => {
+  assert.deepEqual(setupMarks({ rounds: rounds(12), turret: null, alarmbot: "B Site", swarms: [] }).map((m) => m.name), ["B Site"]);
+});
+
+test("plates that cover each other are pushed apart, and the rest stay put", () => {
+  const size = [100, 50];
+  const [a, b, c] = settle([{ at: [0, 0], size }, { at: [20, 30], size }, { at: [900, 0], size }]);
+  assert.deepEqual([a, b, c], [[0, -35], [20, 65], [900, 0]]);
 });

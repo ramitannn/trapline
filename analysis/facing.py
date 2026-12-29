@@ -1,9 +1,10 @@
 """Estimate which way a defence Killjoy turret faces and what it can see.
 
 The feed does not record a turret's direction. The player's aim is no guide: they can flip the turret, and since patch
-12.04 (3 March 2026) turn it to any angle. So the rule is that it faces the nearest barrier, where attackers come from.
-Tested on the players that turrets hurt on Haven and Ascent, all teams: 207 of 244 were inside the predicted cone.
-On the 101 not looked at when choosing the rule it was 89, against 19 for the player's aim.
+12.04 (3 March 2026) turn it to any angle. So the rule is that it faces the nearest barrier in sight, where attackers
+come from, or the nearest one at all if walls hide them. Tested on the first player that each defence turret hurt, all
+teams on Haven, Pearl, Ascent, Lotus and Fracture: 305 of 342 were inside the predicted cone. Without the part about
+sight it was 285, and with the player's aim it was 74.
 """
 import math
 
@@ -17,10 +18,20 @@ def bearing(a, b):
     return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
 
 
+def hidden(map_name, a, b):
+    """True if a wall stands between two spots."""
+    for loop in PLANS[map_name].OUTLINE:
+        for (x0, y0), (x1, y1) in zip(loop, loop[1:] + loop[:1]):
+            side = lambda px, py, qx, qy, x, y: (qx - px) * (y - py) - (qy - py) * (x - px) > 0
+            if side(*a, *b, x0, y0) != side(*a, *b, x1, y1) and side(x0, y0, x1, y1, *a) != side(x0, y0, x1, y1, *b):
+                return True
+    return False
+
+
 def facing(map_name, at):
-    """Return the likely bearing of a defence turret at a spot: towards the middle of the nearest barrier."""
-    middles = [((x0 + x1) / 2, (y0 + y1) / 2) for (x0, y0), (x1, y1) in PLANS[map_name].BARRIERS]
-    return bearing(at, min(middles, key=lambda m: math.dist(m, at)))
+    """Return the likely bearing of a defence turret at a spot: towards the middle of the nearest barrier in sight."""
+    middles = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, *_, b in PLANS[map_name].BARRIERS]
+    return bearing(at, min(middles, key=lambda m: (hidden(map_name, at, m), math.dist(m, at))))
 
 
 def view(map_name, at, middle):

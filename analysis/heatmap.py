@@ -10,7 +10,7 @@ from datetime import datetime
 from functools import cache, partial
 from heapq import heappop, heappush
 
-from callouts import PLANS, area
+from callouts import PLANS, area, turned
 from landing import bursts, centre, floor_heights, land
 from parse_match import DATA, FLYQUEST_RED, OUT, envelopes, read_rounds
 from pick import maps, rows
@@ -23,6 +23,7 @@ EYE = 170  # aim height above the floor, in cm. Fitted, with REACH, to 20 gadget
 # How far a gadget can be placed, in cm: the "Targeting Range" listed for each at valorant.gs. On that video 450 fits
 # the turrets best. The alarmbots there rule out 900 but not more than 1000.
 REACH = {"turret": 450, "alarmbot": 1000}
+AIM = ("x", "y"), ("view_x", "view_y")
 KEEP = {"turret": 1, "alarmbot": 1, "nanoswarm": 2}  # how many can be out at once
 
 
@@ -47,11 +48,14 @@ def open_floor(name="haven", ledges=True):
 
 def clear(floor, a, b):
     """True if the straight line between two cells stays on the floor."""
-    steps = 2 * max(abs(b[0] - a[0]), abs(b[1] - a[1])) or 1
-    return all((round(a[0] + (b[0] - a[0]) * i / steps), round(a[1] + (b[1] - a[1]) * i / steps)) in floor for i in range(steps))
+    (c, r), wide, high = a, b[0] - a[0], b[1] - a[1]
+    steps = 2 * max(abs(wide), abs(high)) or 1
+    for i in range(steps):  # a plain loop, as this runs millions of times
+        if (round(c + wide * i / steps), round(r + high * i / steps)) not in floor:
+            return False
+    return True
 
 
-@cache
 def walk(floor, start, limit):
     """Return {cell: distance in cells} for the shortest way there on foot, up to a limit."""
     corner, best, done, queue = {start: start}, {start: 0}, {}, [(0, start)]  # corner: the last turn on the way
@@ -77,6 +81,12 @@ def walk(floor, start, limit):
     return done
 
 
+@cache
+def spread(floor, start, blur):
+    """Return [(cell, weight), ...] for one spot. Heat fades with walking distance."""
+    return [(cell, math.exp(-(far * GRID) ** 2 / (2 * blur ** 2))) for cell, far in walk(floor, start, 3.5 * blur / GRID).items()]
+
+
 def heat(places, floor, blur=BLUR):
     """Blur {(x, y): rounds} into {cell: weight}. Heat fades with walking distance, so it bends round corners and never passes a wall."""
     out = {}
@@ -87,8 +97,8 @@ def heat(places, floor, blur=BLUR):
             continue
         # players lean on walls and barriers, so start from the closest open cell
         start = min(near, key=lambda c: math.dist(((c[0] + .5) * GRID, (c[1] + .5) * GRID), (x, y)))
-        for cell, far in walk(floor, start, 3.5 * blur / GRID).items():
-            out[cell] = out.get(cell, 0) + len(rounds) * math.exp(-(far * GRID) ** 2 / (2 * blur ** 2))
+        for cell, weight in spread(floor, start, blur):
+            out[cell] = out.get(cell, 0) + len(rounds) * weight
     return out
 
 
@@ -114,14 +124,14 @@ def rounds_per_place(casts, ability, place):
     return Counter({p: len(rounds) for p, rounds in rounds_at(casts, ability, place).items()})
 
 
-def usual_spots(places, room=haven_area):
-    """Return the busiest spots of each room: 5 or more rounds within 1.5 m, and 3 m or more apart, so none counts twice."""
+def usual_spots(places, room=haven_area, least=5):
+    """Return the busiest spots of each room: 5 or more rounds, or `least`, within 1.5 m, and 3 m or more apart, so none counts twice."""
     rooms, usual = {}, []
     for p, rounds in places.items():
         rooms.setdefault(room(*p), {})[p] = len(rounds)
     for name, spots in rooms.items():
         near = {p: sum(n for q, n in spots.items() if math.dist(p, q) <= 150) for p in spots}
-        while near and max(near.values()) >= 5:
+        while near and max(near.values()) >= least:
             best = max(near, key=near.get)
             rounds = near[best]
             near = {p: n for p, n in near.items() if math.dist(p, best) > 300}
@@ -171,7 +181,7 @@ def every_match(name):
     games = {g["game_id"]: g["series_id"] for g in rows("games.csv") if g["map"] == name}
     with ProcessPoolExecutor(4) as pool:
         found = pool.map(cast_spots, sorted(set(games.values())), chunksize=4)
-        return [spot for game, spot in (pair for pairs in found for pair in pairs) if game in games]
+        return [turned(name, spot) for game, spot in (pair for pairs in found for pair in pairs) if game in games]
 
 
 def cast_spots(series):
@@ -220,13 +230,13 @@ def load(name="haven"):
         parsed = list(pool.map(read_rounds, [g["series_id"] for g in played]))
     for g, games in zip(played, parsed):
         with open(OUT / f"casts_{g['series_id']}.csv", newline="", encoding="utf-8") as f:
-            casts += [c for c in csv.DictReader(f) if c["game_id"] == g["game_id"] and c["x"]]
+            casts += [turned(name, c, *AIM) for c in csv.DictReader(f) if c["game_id"] == g["game_id"] and c["x"]]
         for r in games[g["game_id"]]:
             for p in r["players"].values():
                 if not r["void"] and (p["team_id"], p["side"], p["agent"]) == (FLYQUEST_RED, "defender", "killjoy"):
                     key = g["game_id"], str(r["number"])
                     rounds[key] = (p["player"], g["session_valid"])
-                    hits[key] = [h | {"live": (h["at"] - r["live"]).total_seconds()} for h in r["hits"]
+                    hits[key] = [h | {"to": turned(name, h["to"]), "live": (h["at"] - r["live"]).total_seconds()} for h in r["hits"]
                                  if r["players"][h["by"]]["team_id"] == FLYQUEST_RED and (not r["won"] or h["at"] < r["won"])]
     killjoy = [c for c in casts if (c["team_id"], c["agent"]) == (FLYQUEST_RED, "killjoy")
                and (c["game_id"], c["round"]) in rounds and c["after_round"] == "False"]

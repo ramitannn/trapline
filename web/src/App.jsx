@@ -7,19 +7,25 @@ import MapView from "./components/MapView/MapView.jsx";
 import Notes from "./components/Notes/Notes.jsx";
 import Places from "./components/Places/Places.jsx";
 import Summary from "./components/Summary/Summary.jsx";
-import { useScouting } from "./hooks/useScouting.js";
+import { useData } from "./hooks/useData.js";
 import { countersFor } from "./lib/counters.js";
-import { resolve } from "./lib/tools.js";
+import { resolve, toolsOn } from "./lib/tools.js";
 import "./App.css";
+
+const NOTHING = { total: 0, areas: [] };
 
 // Every finding reads in the same order: the question, the answer, the map, the places, then the rounds that prove it.
 // What the coach asked for lives here; resolve() turns it into something the chosen map has.
 export default function App() {
-  const { data, error } = useScouting();
   const [asked, setAsked] = useState({ map: "haven" });
   const proof = useRef(null);
+  const { data, error: noData } = useData("scouting");
+  const sourceMap = data?.maps[asked.map];
+  const own = sourceMap && toolsOn(sourceMap.views).length > 0;
+  const pros = sourceMap?.pros > 0 && (asked.pros || !own);
+  const { data: proMap, error: noPros } = useData(pros && `pros/${asked.map}`);
 
-  if (error)
+  if (noData || noPros)
     return (
       <main className="page">
         <h1>The scouting data did not load</h1>
@@ -28,14 +34,30 @@ export default function App() {
     );
   if (!data) return <main className="page" aria-busy="true">Loading the scouting data</main>;
 
-  const sourceMap = data.maps[asked.map];
-  const map = asked.fullBuys ? { ...sourceMap, ...sourceMap.fullBuys, fullBuysOnly: true } : sourceMap;
+  const all = pros ? { ...sourceMap, ...proMap } : sourceMap;
+  const map = asked.fullBuys ? { ...all, ...all.fullBuys, fullBuysOnly: true } : all;
+  // A new question starts at its own top place, not at the last one read.
+  const ask = (change) => setAsked((was) => ({ ...was, place: null, ...change }));
+  const header = <Header team={data.team} maps={data.maps} map={asked.map} onMap={(id) => setAsked((was) => ({ map: id, fullBuys: was.fullBuys, pros: was.pros }))}
+    pros={pros} canPick={own && sourceMap.pros > 0} onTeam={(id) => ask({ pros: id, player: null })} fullBuys={asked.fullBuys} onRounds={(fullBuys) => ask({ fullBuys })} />;
+  const waiting = pros && !proMap;
+  if (waiting || !toolsOn(map.views).length)
+    return (
+      <main className="page">
+        {header}
+        <div className="board">
+          <section className="summary" aria-busy={waiting}>
+            <p className="headline" role="status">{waiting ? "Loading every pro team's rounds" : asked.fullBuys && (own || pros) ? "No full buy rounds to show here." : "No rounds to show on this map."}</p>
+            {!waiting && !own && !pros && <p className="soft">{data.team} have no Operator rounds here, and no pro team in the data defended with Killjoy. The floor plan is ready for when they do.{!map.plan.barriers.length && " Its barriers are not drawn yet: too few matches were played here to find them."}</p>}
+          </section>
+          <MapView key={asked.map} id={asked.map} plan={map.plan} grid={data.grid} found={NOTHING} />
+        </div>
+      </main>
+    );
   const now = resolve(map.views, asked);
   const { mode, player, found } = now;
   const picked = found.areas.find((a) => a.name === asked.place) || found.areas[0];
 
-  // A new question starts at its own top place, not at the last one read.
-  const ask = (change) => setAsked((was) => ({ ...was, place: null, ...change }));
   const show = (change) => {
     setAsked((was) => ({ ...was, ...change }));
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -45,16 +67,16 @@ export default function App() {
 
   return (
     <main className="page">
-      <Header team={data.team} maps={Object.keys(data.maps)} map={asked.map} onMap={(id) => setAsked((was) => ({ map: id, fullBuys: was.fullBuys }))} fullBuys={asked.fullBuys} onRounds={(fullBuys) => ask({ fullBuys })} />
+      {header}
       <div className="board">
-        <Filters now={now} onAsk={ask} />
+        <Filters now={now} of={map.of} onAsk={ask} />
         <Summary view={mode.view} estimated={mode.estimated} margin={mode.margin} player={player} found={found} map={map} />
-        <MapView key={asked.map} id={asked.map} plan={map.plan} grid={data.grid} view={mode.view} within={mode.within} found={found} picked={picked?.name} onPick={pick} />
+        <MapView key={`${asked.map}${pros}`} id={asked.map} plan={map.plan} grid={data.grid} view={mode.view} within={mode.within} many={pros} found={found} picked={picked?.name} onPick={pick} />
         <Places mode={mode} found={found} picked={picked?.name} onPick={pick} />
         <Evidence ref={proof} view={mode.view} found={found} group={picked} matches={map.matches} />
       </div>
-      <Counters cards={countersFor(asked.map, map.views)} onOpen={({ tool, view, player, place }) => show({ tool, view, player, place, time: null })} />
-      <Notes tool={now.tool} view={mode.view} player={player} map={map} />
+      <Counters cards={pros ? [] : countersFor(asked.map, map.views)} onOpen={({ tool, view, player, place }) => show({ tool, view, player, place, time: null })} />
+      <Notes id={asked.map} tool={now.tool} view={mode.view} player={player} map={map} />
     </main>
   );
 }

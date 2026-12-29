@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useZoom } from "../../hooks/useZoom.js";
 import { WEAK, distinct, plural, setupMarks } from "../../lib/findings.js";
 import { paint } from "../../lib/heat.js";
-import { LAYOUT, mapBox, platePoint } from "../../lib/mapLayout.js";
+import { LAYOUT, mapBox, platePoint, plateSize, settle, startOn } from "../../lib/mapLayout.js";
 import MapKey from "./MapKey.jsx";
 import Plate from "./Plate.jsx";
 import ZoomButtons from "./ZoomButtons.jsx";
@@ -14,7 +14,7 @@ const lines = (list, end) => list.map((points) => line(points, end)).join("");
 // Every map is drawn the same way up, defenders at the top, from the floor plan in scouting.json.
 // Layers, bottom to top: floor, rooms (except in setup view), heat, turret view, boxes and ledges, walls, names, dots, number plates.
 // Zooming in enlarges the floor and the heat. Text, dots and lines keep their size on screen, so close spots come apart.
-export default function MapView({ id, plan, grid, view, within, found, picked, onPick }) {
+export default function MapView({ id, plan, grid, view, within, many, found, picked, onPick }) {
   const [focused, setFocused] = useState(null);
   const heat = useMemo(() => found.heat && paint(found.heat), [found]);
   const box = useMemo(() => mapBox(plan.outline), [plan]);
@@ -27,8 +27,15 @@ export default function MapView({ id, plan, grid, view, within, found, picked, o
   const setupMode = view === "setup";
   const { dots = [], total } = found;
   const selected = found.areas.find((a) => a.name === picked) || found.areas[0];
-  const rooms = setupMode ? setupMarks(selected) : found.areas.map((a) => ({ name: a.name, n: distinct(a.rounds) })).map((r) => ({ ...r, weak: r.n < WEAK }));
+  // With every pro team together nearly every room has a round, so the map keeps to the picked room and those with 2% or more.
+  const all = setupMode ? setupMarks(selected) : found.areas.map((a) => ({ name: a.name, n: distinct(a.rounds) })).map((r) => ({ ...r, weak: r.n < WEAK }));
+  const rooms = many ? all.filter((r) => r.part || r.name === picked || r.n >= 0.02 * (setupMode ? distinct(selected.rounds) : total)) : all;
   const busy = new Set(rooms.map((r) => r.name));
+  const textOf = (r) => (setupMode && (r.part || !r.weak) ? [r.name, ...r.lines] : null);
+  const plates = settle(rooms.map((r) => ({
+    at: plate(r.name, r.weak),
+    size: plateSize(textOf(r) || (r.weak ? [`${r.name} ${r.n}`] : [r.name, `${r.n} of ${total}`]), r.weak).map((s) => s / at.k),
+  })));
 
   // A place chosen in the list may be outside a zoomed map.
   useEffect(() => {
@@ -37,7 +44,7 @@ export default function MapView({ id, plan, grid, view, within, found, picked, o
   }, [picked, view]);
 
   return (
-    <section className="map" aria-label="Map, defenders at the top">
+    <section className="map" aria-label={`Map. ${startOn(id)}`}>
       <div className="canvas">
         <svg ref={svg} viewBox={viewBox} className={zoom.canOut ? "zoomed" : undefined} style={{ "--k": at.k }} {...handlers} role="group" aria-label={setupMode ? `${selected?.name}. ${rooms.map((r) => `${r.name}: ${r.lines.join(", ")}`).join(". ")}.` : "Rooms on the map. Choose one to see its rounds."}>
           <defs>
@@ -80,7 +87,7 @@ export default function MapView({ id, plan, grid, view, within, found, picked, o
           ))}
           <g className="quiet">
             {heat && <image href={heat} x={found.heat.x} y={found.heat.y} width={found.heat.wide * grid} height={found.heat.high * grid} preserveAspectRatio="none" clipPath="url(#floor)" />}
-            {usual.map((u) => u.view && <path key={u.at} className="sight" d={lines([u.view], "Z")} />)}
+            {usual.map((u) => u.view && (!many || u.room === picked) && <path key={u.at} className="sight" d={lines([u.view], "Z")} />)}
             <path className="box" d={lines(plan.boxes, "Z") + lines(plan.ledges)} />
             <path className="wall" d={floor + lines(plan.walls)} />
             <path className="barrier" d={lines(plan.barriers)} />
@@ -93,7 +100,7 @@ export default function MapView({ id, plan, grid, view, within, found, picked, o
             {Object.entries(plan.labels)
               .filter(([name]) => !busy.has(name))
               .map(([name, point]) => (
-                <text key={name} className="name" transform={still(LAYOUT[id].names[name] || point)} dy=".35em">
+                <text key={name} className="name" transform={still(LAYOUT[id]?.names[name] || point)} dy=".35em">
                   {name}
                 </text>
               ))}
@@ -101,9 +108,9 @@ export default function MapView({ id, plan, grid, view, within, found, picked, o
               <circle key={`${x},${y}`} className="dot" transform={still([x, y])} r={95 * Math.sqrt(n)} />
             ))}
           </g>
-          {rooms.map((r) => (
-            <g key={`${id}${r.name}${r.weak}`} transform={still(plate(r.name, r.weak))}>
-              <Plate {...r} total={total} textLines={setupMode && (r.part || !r.weak) ? [r.name, ...r.lines] : undefined} interactive={!setupMode}
+          {rooms.map((r, i) => (
+            <g key={`${id}${r.name}${r.weak}`} transform={still(plates[i])}>
+              <Plate {...r} total={total} textLines={textOf(r)} interactive={!setupMode}
                 picked={setupMode ? !r.weak : r.name === picked} focused={r.name === focused} onPick={onPick} />
             </g>
           ))}
@@ -111,7 +118,7 @@ export default function MapView({ id, plan, grid, view, within, found, picked, o
         <p className="hint">Scroll to zoom, drag to move</p>
         <ZoomButtons k={at.k} {...zoom} />
       </div>
-      <MapKey heat={!!heat} usual={usual.length > 0} weakSpot={usual.some((u) => u.rounds < WEAK)} sight={usual.some((u) => u.view)} barriers={plan.barriers.length > 0} kills={view === "kills"} setup={setupMode} />
+      <MapKey start={startOn(id)} empty={!found.areas.length} heat={!!heat} usual={usual.length > 0} weakSpot={usual.some((u) => u.rounds < WEAK)} sight={usual.some((u) => u.view)} barriers={plan.barriers.length > 0} kills={view === "kills"} setup={setupMode} />
     </section>
   );
 }

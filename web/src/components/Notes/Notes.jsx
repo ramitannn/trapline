@@ -2,8 +2,8 @@ import { notesFor } from "../../lib/notes.js";
 import "./Notes.css";
 
 // The limit that matters most is always in view. The rest opens on demand.
-export default function Notes({ tool, view, player, map }) {
-  const [first, ...rest] = notesFor(tool, view, player, map.fullBuysOnly);
+export default function Notes({ id, tool, view, player, map }) {
+  const [first, ...rest] = notesFor(tool, view, player, map, id);
   return (
     <section className="notes" aria-label="How to read this">
       <p>{first}</p>
