@@ -8,7 +8,7 @@ export const TOOLS = [
     name: "Turret",
     agent: "Killjoy",
     modes: [
-      { view: "placed", name: "Where it sits", estimated: true, within: 100, margin: "usually 0.2 metres, up to 1 metre, from 11 turrets on video" },
+      { view: "placed", name: "Where it sits", estimated: true, within: 100, margin: "usually 0.2 metres, up to 1 metre, from 11 turrets on a Haven video" },
       { view: "turret", name: "Where they stood" },
     ],
   },
@@ -17,7 +17,7 @@ export const TOOLS = [
     name: "Alarmbot",
     agent: "Killjoy",
     modes: [
-      { view: "alarmbotPlaced", name: "Where it sits", estimated: true, within: 100, margin: "usually 0.5 metres, up to 1 metre, from 10 alarmbots on video" },
+      { view: "alarmbotPlaced", name: "Where it sits", estimated: true, within: 100, margin: "usually 0.5 metres, up to 1 metre, from 10 alarmbots on a Haven video" },
       { view: "alarmbot", name: "Where they stood" },
     ],
   },

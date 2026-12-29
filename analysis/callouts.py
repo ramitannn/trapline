@@ -1,6 +1,7 @@
 """Name the place a feed position (cm) is in. Rooms are the real floor, cut at doors, barriers, windows and ledges."""
 import math
 
+import ascent_outline
 import haven_outline
 import split_outline
 
@@ -24,7 +25,15 @@ CALLOUTS = {
         "B Tower": [(150, -5300)], "B Link": [(-50, -2400)], "B Rafters": [(-650, -6100)],
         "B Alley": [(-1150, -8050)], "B Lobby": [(-1300, -2000)], "B Site": [(-2200, -6250)],
         "B Garage": [(-2200, -3850)], "B Back": [(-3100, -7400)], "Defender Spawn": [(2150, -8950)],
-        "Attacker Spawn": [(1900, 50)]}
+        "Attacker Spawn": [(1900, 50)]},
+    "ascent": {
+        "A Site": [(5850, -7050)], "A Rafters": [(5350, -8350)], "A Window": [(4150, -8150)], "A Garden": [(3200,
+        -7600)], "A Tree": [(4000, -6000)], "A Main": [(5200, -4700)], "A Wine": [(7200, -4700)], "A Lobby":
+        [(4450, -3150)], "B Site": [(-2550, -7750)], "B Main": [(-1300, -5800)], "B Lobby": [(-2050, -3700)],
+        "B Boat House": [(-4500, -7750)], "Mid Bottom": [(1150, -5900)], "Mid Catwalk": [(2300, -3850)],
+        "Mid Cubby": [(3500, -5000)], "Mid Market": [(150, -7300)], "Mid Plaza": [(1300, -7200)],
+        "Mid Courtyard": [(1000, -4550)], "Mid Link": [(-250, -4200)], "Mid Top": [(2750, -2150)],
+        "Defender Spawn": [(1550, -9900)], "Attacker Spawn": [(1500, -350)]}
 }
 
 # Where one room ends and the next begins: doors, barriers, windows and ledges, as lines from wall to wall. The game files
@@ -91,6 +100,37 @@ BORDERS = {"haven": [
     [(6030, -8350), (6380, -8350)],  # A Screens / A Site
     [(6465, -8115), (6465, -7770)],  # A Back / A Site, left
     [(7300, -7670), (7605, -7670)],  # A Back / A Site, right
+], "ascent": [
+    [(2855, -9600), (2855, -9110)],  # Defender Spawn / A Garden
+    [(2200, -8770), (1805, -8770)],  # Defender Spawn / Mid Plaza
+    [(-1010, -8750), (-1400, -8750)],  # Defender Spawn / B Site
+    [(3500, -9600), (3500, -9115)],  # A Garden / A Rafters
+    [(4480, -8350), (4500, -7875)],  # A Rafters / A Window
+    [(4240, -7835), (4060, -7835)],  # A Window / A Garden
+    [(4300, -6460), (4005, -6460)],  # A Garden / A Tree
+    [(4845, -6195), (4845, -5820)],  # A Tree / A Site
+    [(7085, -7835), (5810, -7835)],  # A Rafters / A Site, ledge
+    [(6580, -4985), (6580, -4615)],  # A Main / A Wine
+    [(4605, -4350), (4255, -4350)],  # A Main / A Lobby
+    [(3765, -2485), (3765, -2095)],  # A Lobby / Mid Top
+    [(3690, -1815), (3215, -1815)],  # Mid Top / Attacker Spawn
+    [(2490, -2485), (2140, -2485)],  # Mid Top / Mid Catwalk
+    [(2140, -2485), (1610, -2485)],  # Mid Top / Mid Courtyard, ledge
+    [(2140, -5385), (2140, -4420), (1610, -4420), (1610, -3895), (2140, -3895), (2140, -2485)],  # Mid Catwalk / Mid Courtyard, ledges and stairs
+    [(3010, -5385), (3010, -4910)],  # Mid Catwalk / Mid Cubby
+    [(1300, -5470), (910, -5470)],  # Mid Courtyard / Mid Bottom
+    [(280, -4305), (280, -4025)],  # Mid Courtyard / Mid Link
+    [(730, -7680), (730, -7230)],  # Mid Market / Mid Plaza
+    [(-365, -7680), (-365, -7400)],  # Mid Market / B Site
+    [(-4040, -8310), (-4040, -8130)],  # B Site / B Boat House, left door
+    [(-4040, -7430), (-4040, -7260)],  # B Site / B Boat House, right door
+    [(-2420, -4720), (-2800, -4720)],  # B Main / B Lobby
+    [(-910, -4390), (-910, -4010)],  # B Lobby / Mid Link
+    [(-910, -1280), (-1485, -1280)],  # B Lobby / Attacker Spawn
+    [(6340, -5230), (5865, -5230)],  # A Site / A Main, barrier
+    [(3585, -5485), (3315, -5485)],  # A Tree / Mid Cubby, barrier
+    [(1485, -6340), (810, -6340)],  # Mid Plaza / Mid Bottom, barrier
+    [(-995, -6375), (-1400, -6375)],  # B Site / B Main, barrier
 ]}
 
 
@@ -155,8 +195,9 @@ def inside(loops, x, y):
     return crossed
 
 
+PLANS = {"haven": haven_outline, "split": split_outline, "ascent": ascent_outline}
 ROOMS = {name: cut_rooms(plan.OUTLINE, BORDERS[name], CALLOUTS[name])
-         for name, plan in (("haven", haven_outline), ("split", split_outline))}
+         for name, plan in PLANS.items()}
 
 
 def area(map_name, x, y):
@@ -174,10 +215,12 @@ def check():
     assert [area("haven", *p) for p in checked] == ["A Site", "A Site", "C Long", "C Garage", "B Site", "C Site", "B Site"]
     assert all(area("split", *spots[0]) == name for name, spots in CALLOUTS["split"].items())
     # Defenders held at a barrier, from the feed, are in the room behind it
-    held = [("split", 752, -4808, "B Tower"), ("split", -3058, -5052, "B Site"), ("haven", -2900, -7754, "C Site")]
+    held = [("split", 752, -4808, "B Tower"), ("split", -3058, -5052, "B Site"), ("haven", -2900, -7754, "C Site"),
+            ("ascent", 6096, -5258, "A Site"), ("ascent", -1157, -6406, "B Site"),
+            ("ascent", 1143, -6368, "Mid Plaza"), ("ascent", 3445, -5513, "A Tree")]
     assert all(area(name, x, y) == room for name, x, y, room in held)
     size = lambda loops: sum(x0 * y1 - x1 * y0 for loop in loops for (x0, y0), (x1, y1) in zip(loop, loop[1:] + loop[:1]))
-    for name, plan in (("haven", haven_outline), ("split", split_outline)):  # the rooms fill the floor, no gap or overlap
+    for name, plan in PLANS.items():  # the rooms fill the floor, no gap or overlap
         assert abs(sum(map(size, ROOMS[name].values())) / abs(size(plan.OUTLINE)) - 1) < .001
     assert area("bind", 0, 0) == ""
 

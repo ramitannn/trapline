@@ -10,6 +10,11 @@ export const LAYOUT = {
     names: { "Mid Doors": [350, -5700], "C Garage": [180, -7480] },
   },
   split: { plates: {}, thin: {}, names: { "Mid Top": [2150, -4330], "Mid Mail": [1160, -5070] } },
+  ascent: {
+    plates: { "Mid Plaza": [1700, -8310], "B Site": [-2970, -7580], "A Site": [6490, -7440] },
+    thin: { "Mid Plaza": [1700, -8310], "A Site": [6490, -7440] },
+    names: { "A Rafters": [5960, -8140] },
+  },
 };
 
 export function platePoint(mapId, name, weak, labels) {

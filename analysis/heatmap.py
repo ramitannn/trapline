@@ -1,4 +1,4 @@
-"""Count FlyQuest Red's Killjoy setup on Haven defence by room, and turn the spots into smooth heat.
+"""Count FlyQuest Red's Killjoy setup on defence by room, and turn the spots into smooth heat.
 
 Needs `python analysis/parse_match.py all` first.
 """
@@ -9,11 +9,10 @@ from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from functools import partial
 
-from callouts import area
-from haven_outline import BARRIERS, BOXES, LEDGES, OUTLINE, WALLS
+from callouts import PLANS, area
 from landing import bursts, centre, floor_heights, land
-from parse_match import FLYQUEST_RED, OUT, read_rounds
-from pick import maps
+from parse_match import DATA, FLYQUEST_RED, OUT, envelopes, read_rounds
+from pick import maps, rows
 
 haven_area = partial(area, "haven")
 GRID = 25  # heat cell, in cm
@@ -26,9 +25,10 @@ REACH = {"turret": 450, "alarmbot": 1000}
 KEEP = {"turret": 1, "alarmbot": 1, "nanoswarm": 2}  # how many can be out at once
 
 
-def open_floor():
-    """Return the grid cells a player can stand in before the round. Walls, ledges and barriers are left out."""
-    edges = [(a, b) for loop in OUTLINE for a, b in zip(loop, loop[1:] + loop[:1])]
+def open_floor(name="haven", ledges=True):
+    """Return the grid cells a player can stand in before the round. Walls, barriers and, if asked, ledges are left out."""
+    plan = PLANS[name]
+    edges = [(a, b) for loop in plan.OUTLINE for a, b in zip(loop, loop[1:] + loop[:1])]
     ys = [y for (_, y), _ in edges]
     cells = set()
     for row in range(min(ys) // GRID, max(ys) // GRID + 1):
@@ -36,7 +36,7 @@ def open_floor():
         cross = sorted(x0 + (y - y0) * (x1 - x0) / (y1 - y0) for (x0, y0), (x1, y1) in edges if (y0 <= y) != (y1 <= y))
         for left, right in zip(cross[::2], cross[1::2]):
             cells.update((col, row) for col in range(math.ceil(left / GRID - .5), math.floor(right / GRID - .5) + 1))
-    for (x0, y0), (x1, y1) in WALLS + LEDGES + BARRIERS:
+    for (x0, y0), (x1, y1) in (piece for line in plan.WALLS + plan.BARRIERS + (plan.LEDGES if ledges else []) for piece in zip(line, line[1:])):
         steps = max(1, round(math.dist((x0, y0), (x1, y1)) / 10))
         for i in range(steps + 1):
             cells.discard((int((x0 + (x1 - x0) * i / steps) // GRID), int((y0 + (y1 - y0) * i / steps) // GRID)))
@@ -84,24 +84,24 @@ def rounds_per_place(casts, ability, place):
     return Counter({p: len(rounds) for p, rounds in rounds_at(casts, ability, place).items()})
 
 
-def usual_spots(places):
+def usual_spots(places, room=haven_area):
     """Return the busiest spot of each room, if 10 or more rounds fall within 1.5 m of it."""
     rooms, usual = {}, []
     for p, rounds in places.items():
-        rooms.setdefault(haven_area(*p), {})[p] = len(rounds)
-    for room, spots in rooms.items():
+        rooms.setdefault(room(*p), {})[p] = len(rounds)
+    for name, spots in rooms.items():
         near = {p: sum(n for q, n in spots.items() if math.dist(p, q) <= 150) for p in spots}
         best = max(near, key=near.get)
         if near[best] >= 10:
             # rounded to 50 cm, so the page holds no exact positions
-            usual.append({"room": room, "rounds": near[best], "at": [round(v / 50) * 50 for v in best]})
+            usual.append({"room": name, "rounds": near[best], "at": [round(v / 50) * 50 for v in best]})
     return usual
 
 
-def box_ahead(x, y, dx, dy):
+def box_ahead(x, y, dx, dy, boxes):
     """Return a point 50 cm onto the first box within turret reach along the aim, or its middle if it is thin."""
     found = []
-    for box in BOXES:
+    for box in boxes:
         hits = []
         for (x0, y0), (x1, y1) in zip(box, box[1:] + box[:1]):
             side = dx * (y1 - y0) - dy * (x1 - x0)
@@ -117,12 +117,12 @@ def box_ahead(x, y, dx, dy):
         return x + dx * far, y + dy * far
 
 
-def place(cast, height, floor):
+def place(cast, height, floor, boxes=PLANS["haven"].BOXES):
     """Follow the aim to the floor, stopping at walls, barriers and the gadget's reach. Aimed up, it goes on the box ahead, or None if there is none."""
     x, y, z, vx, vy, vz = (float(cast[k]) for k in ("x", "y", "z", "view_x", "view_y", "view_z"))
     flat = math.hypot(vx, vy)
     if vz >= 0:
-        return box_ahead(x, y, vx / flat, vy / flat)
+        return box_ahead(x, y, vx / flat, vy / flat, boxes)
     end = x, y
     for far in range(0, int(REACH[cast["ability"]] * flat) + 1, 10):
         step = x + vx / flat * far, y + vy / flat * far
@@ -134,7 +134,20 @@ def place(cast, height, floor):
     return end
 
 
-def add_landings(casts, everyone, floor):
+def every_match(name):
+    """Return where players stood for each cast in every recorded match on a map, all teams, for its floor heights."""
+    games = {g["game_id"]: g["series_id"] for g in rows("games.csv") if g["map"] == name}
+    with ProcessPoolExecutor(4) as pool:
+        found = pool.map(cast_spots, sorted(set(games.values())), chunksize=4)
+        return [spot for game, spot in (pair for pairs in found for pair in pairs) if game in games]
+
+
+def cast_spots(series):
+    return [(c["game_id"], c["interpolated"]["position"])
+            for c in envelopes(DATA / "val-ability-supplements" / f"{series}.jsonl.zst") if c["quality"] == "ok"]
+
+
+def add_landings(casts, everyone, floor, boxes):
     """Give every cast an estimated spot, land_x and land_y. A gadget placed by hand and aimed up with no box ahead gets none."""
     height = floor_heights(everyone)
     for c in casts:
@@ -144,7 +157,7 @@ def add_landings(casts, everyone, floor):
                 col, row = min(floor, key=lambda f: math.dist(((f[0] + .5) * GRID, (f[1] + .5) * GRID), (x, y)))
                 x, y = (col + .5) * GRID, (row + .5) * GRID
             c["land_x"], c["land_y"] = x, y
-        elif c["ability"] in REACH and (spot := place(c, height, floor)):
+        elif c["ability"] in REACH and (spot := place(c, height, floor, boxes)):
             c["land_x"], c["land_y"] = spot
 
 
@@ -167,13 +180,13 @@ def effects(casts, hits, ability):
     return out
 
 
-def load():
-    """Return FlyQuest Red's Killjoy defence casts on Haven, the rounds those cover, and their gadget hits."""
+def load(name="haven"):
+    """Return FlyQuest Red's Killjoy defence casts on a map, the rounds those cover, and their gadget hits."""
     casts, rounds, hits = [], {}, {}
-    haven = [g for g in maps if g["map"] == "haven"]
+    played = [g for g in maps if g["map"] == name]
     with ProcessPoolExecutor(4) as pool:
-        parsed = list(pool.map(read_rounds, [g["series_id"] for g in haven]))
-    for g, games in zip(haven, parsed):
+        parsed = list(pool.map(read_rounds, [g["series_id"] for g in played]))
+    for g, games in zip(played, parsed):
         with open(OUT / f"casts_{g['series_id']}.csv", newline="", encoding="utf-8") as f:
             casts += [c for c in csv.DictReader(f) if c["game_id"] == g["game_id"] and c["x"]]
         for r in games[g["game_id"]]:
@@ -185,7 +198,8 @@ def load():
                                  if r["players"][h["by"]]["team_id"] == FLYQUEST_RED and (not r["won"] or h["at"] < r["won"])]
     killjoy = [c for c in casts if (c["team_id"], c["agent"]) == (FLYQUEST_RED, "killjoy")
                and (c["game_id"], c["round"]) in rounds and c["after_round"] == "False"]
-    add_landings(killjoy, casts, open_floor())
+    # Haven keeps the heights its aim was checked with. Ascent has two matches, too few for the whole floor.
+    add_landings(killjoy, casts if name == "haven" else every_match(name), open_floor(name), PLANS[name].BOXES)
     return killjoy, rounds, hits
 
 
@@ -194,6 +208,9 @@ def check():
     spread = heat({(-450, -8200): [1]}, floor)
     assert max(spread, key=spread.get) in {(-18 + i, -328 + j) for i in (-1, 0) for j in (-1, 0)}
     assert not any(area("haven", c * GRID, r * GRID) == "Mid Doors" for c, r in spread)  # the barrier stops it
+    # a swarm in front of the 1 m step at A Site on Ascent: its rough heat is cut there only while ledges count
+    past = lambda ledges: sum(r * GRID < -6600 for _, r in heat({(5400, -6300): [1]}, open_floor("ascent", ledges), LANDING_BLUR))
+    assert past(True) == 0 < past(False)
     aimed = {"ability": "turret", "x": -430, "y": -8190, "z": 0, "view_x": .6, "view_y": -.7, "view_z": -.36}
     x, y = place(aimed, lambda x, y, unknown: 0, floor)
     assert haven_area(x, y) == "C Garage" and 400 < math.dist((x, y), (-430, -8190)) < 450  # 1.7 m down at this aim

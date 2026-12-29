@@ -8,18 +8,17 @@ import csv
 import json
 import pathlib
 from collections import Counter
+from functools import partial
 
-import haven_outline
-import split_outline
-from callouts import CALLOUTS, ROOMS
-from heatmap import GRID, KEEP, LANDING_BLUR, effects, haven_area, heat, last_casts, load as load_killjoy, open_floor, rounds_at, usual_spots
+from callouts import CALLOUTS, PLANS, ROOMS, area as area_on
+from heatmap import GRID, KEEP, LANDING_BLUR, effects, heat, last_casts, load as load_killjoy, open_floor, rounds_at, usual_spots
 from operator_profile import BUCKETS, bucket, load as load_operator, rounds_by, spot
 from parse_match import FLYQUEST_RED, OUT
 from pick import maps
 
 EVERYONE, ANY_TIME = "Everyone", "Any time"
 FULL_BUY = 20_000  # team gear value at barrier drop
-PLANS = {"haven": haven_outline, "split": split_outline}
+KILLJOY_MAPS = ("haven", "ascent")  # FlyQuest Red ran no Killjoy on Split
 PATH = pathlib.Path("web/public/data/scouting.json")
 
 
@@ -67,34 +66,35 @@ def picture(cells):
     return {"x": left * GRID, "y": top * GRID, "wide": wide, "high": high, "levels": base64.b64encode(levels).decode()}
 
 
-def killjoy_views(matches, data, full_buys=None):
-    """Haven only: FlyQuest Red ran no Killjoy on Split."""
+def killjoy_views(map_name, matches, data, full_buys=None):
+    room_at = partial(area_on, map_name)
     by_game = {m["game"]: i for i, m in enumerate(matches)}
     casts, rounds, hits = data
     if full_buys is not None:
         rounds = {k: v for k, v in rounds.items() if k in full_buys}
         casts = [c for c in casts if (c["game_id"], c["round"]) in full_buys]
         hits = {k: v for k, v in hits.items() if k in full_buys}
-    floor = open_floor()
+    floor, over_ledges = open_floor(map_name), open_floor(map_name, ledges=False)
 
     def killjoy_group(ability, player, landed=False):
         kept = {k for k, (name, _) in rounds.items() if player in (EVERYONE, name)}
         rows = [c for c in casts if (c["game_id"], c["round"]) in kept]
         at = ("land_x", "land_y") if landed else ("x", "y")
-        areas = {p: [(by_game[g], int(n)) for g, n in r] for p, r in rounds_at(rows, ability, haven_area, at).items()}
+        areas = {p: [(by_game[g], int(n)) for g, n in r] for p, r in rounds_at(rows, ability, room_at, at).items()}
         spots = rounds_at(rows, ability, lambda x, y: (x, y), at)
-        wide = [LANDING_BLUR] if landed and ability == "nanoswarm" else []
-        found = group(len(kept), areas) | {"heat": picture(heat(spots, floor, *wide))}
+        # a swarm landing is only a rough estimate, so a ledge must not cut its heat
+        on = (over_ledges, LANDING_BLUR) if landed and ability == "nanoswarm" else (floor,)
+        found = group(len(kept), areas) | {"heat": picture(heat(spots, *on))}
         if landed and ability != "nanoswarm":
-            found["usual"] = usual_spots(spots)
+            found["usual"] = usual_spots(spots, room_at)
             known = {r for spot in spots.values() for r in spot}
-            found["unknown"] = Counter(haven_area(float(c["x"]), float(c["y"]))
+            found["unknown"] = Counter(room_at(float(c["x"]), float(c["y"]))
                                        for r, (c,) in last_casts(rows, ability).items() if r not in known).most_common()
         if ability != "alarmbot":  # it does no damage, so the feed shows nothing of what it did
             for a in found["areas"]:
                 a["hits"] = [[by_game[c["game_id"]], int(c["round"]), round(live), damage]
                              for c, live, damage, _ in effects(rows, hits, ability)
-                             if at[0] in c and haven_area(float(c[at[0]]), float(c[at[1]])) == a["name"]]
+                             if at[0] in c and room_at(float(c[at[0]]), float(c[at[1]])) == a["name"]]
         return found
 
     names = sorted({name for name, _ in rounds.values()}, key=lambda n: -sum(n == v[0] for v in rounds.values()))
@@ -110,9 +110,9 @@ def killjoy_views(matches, data, full_buys=None):
     for key in rounds:
         placed = turrets.get(key, [])
         assert placed, f"Killjoy round {key} has no buy-phase turret"
-        turret_room = haven_area(float(placed[-1]["x"]), float(placed[-1]["y"]))
+        turret_room = room_at(float(placed[-1]["x"]), float(placed[-1]["y"]))
         placed = alarmbots.get(key, [])
-        alarmbot_room = haven_area(float(placed[-1]["x"]), float(placed[-1]["y"])) if placed else None
+        alarmbot_room = room_at(float(placed[-1]["x"]), float(placed[-1]["y"])) if placed else None
         name = f"{turret_room} turret, {alarmbot_room + ' alarmbot' if alarmbot_room else 'no alarmbot'}"
         setup = setups.setdefault(name, {"turret": turret_room, "alarmbot": alarmbot_room,
                                          "rounds": set(), "swarms": {}})
@@ -123,7 +123,7 @@ def killjoy_views(matches, data, full_buys=None):
             continue
         setup = setups[by_round[key]]
         for cast in placed:
-            room = haven_area(float(cast["land_x"]), float(cast["land_y"]))
+            room = room_at(float(cast["land_x"]), float(cast["land_y"]))
             setup["swarms"].setdefault(room, set()).add(key)
 
     def round_refs(keys):
@@ -171,7 +171,7 @@ def operator_views(map_name, matches, full_buys=None):
 
 def build(full_buys, full_buy_defence):
     """Every finding lives in maps[map]["views"][view][player][time] or maps[map]["fullBuys"]["views"][view][player][time]."""
-    killjoy = load_killjoy()
+    killjoy = {name: load_killjoy(name) for name in KILLJOY_MAPS}
     found = {}
     for name, plan in PLANS.items():
         matches = match_list(name)
@@ -179,13 +179,13 @@ def build(full_buys, full_buy_defence):
             "defence": sum(r["map"] == name for r in load_operator("rounds", "defender")),
             "fullBuys": {
                 "defence": full_buy_defence[name],
-                "views": (killjoy_views(matches, killjoy, full_buys) if name == "haven" else {})
+                "views": (killjoy_views(name, matches, killjoy[name], full_buys) if name in KILLJOY_MAPS else {})
                          | operator_views(name, matches, full_buys)},
             "plan": {"outline": plan.OUTLINE, "sites": plan.SITES, "boxes": plan.BOXES, "walls": plan.WALLS,
                      "ledges": plan.LEDGES, "barriers": plan.BARRIERS, "rooms": ROOMS[name], "labels": {n: p[0] for n, p in CALLOUTS[name].items()}},
             "checked": name == "haven",  # places compared with match video
             "matches": [{k: m[k] for k in ("series", "opponent", "date")} for m in matches],
-            "views": (killjoy_views(matches, killjoy) if name == "haven" else {}) | operator_views(name, matches)}
+            "views": (killjoy_views(name, matches, killjoy[name]) if name in KILLJOY_MAPS else {}) | operator_views(name, matches)}
     return {"team": "FlyQuest Red", "grid": GRID, "maps": found}
 
 
@@ -256,6 +256,13 @@ def check(data, full_buy_defence):
         for by_time in map_views["setup"].values():
             setup = by_time[ANY_TIME]
             assert sum(len({tuple(r) for r in area["rounds"]}) for area in setup["areas"]) == setup["total"]
+    ascent = data["maps"]["ascent"]
+    assert (ascent["defence"], ascent["fullBuys"]["defence"]) == (24, 17)
+    ascent_views = {v: areas(people[EVERYONE][ANY_TIME]) for v, people in ascent["views"].items()}
+    assert ascent_views["turret"] == ascent_views["placed"] == {"B Site": 21, "A Site": 2, "Mid Plaza": 1}
+    assert (ascent_views["alarmbot"]["Mid Plaza"], ascent_views["alarmbotPlaced"]["Mid Plaza"]) == (19, 21)
+    assert ascent_views["nanoswarm"]["Defender Spawn"] == ascent_views["landing"]["A Site"] == 14  # one practised long throw
+    assert ascent_views["setup"]["B Site turret, Mid Plaza alarmbot"] == 17
     assert sum(full_buy_defence.values()) == 278
     assert (haven["fullBuys"]["defence"], split["fullBuys"]["defence"]) == (72, 64)
     full_views = haven["fullBuys"]["views"]
