@@ -26,6 +26,7 @@
   --picked: #b5e6fa; /* the room being read */
   --picked-pale: #eaf6fc; /* the same room under heat, so the two colours do not mix to grey */
   --focus: #1d76bb; /* keyboard focus, and the usual-spot marker */
+  --box: rgb(42 42 42 / 0.32); /* boxes and ledges: see-through, so it shows on white and on heat */
   --barrier: #1d76bb;
 
   /* evidence: one hue, light to dark means fewer to more rounds. lib/heat.js holds the same steps */

@@ -97,7 +97,7 @@
 }
 .map .box {
   fill: none;
-  stroke: var(--line);
+  stroke: var(--box);
   stroke-width: calc(18px / var(--k));
 }
 .map .wall {

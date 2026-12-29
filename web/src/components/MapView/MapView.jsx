@@ -12,7 +12,7 @@ const line = (points, end = "") => `M${points.map((p) => p.join()).join(" ")}${e
 const lines = (list, end) => list.map((points) => line(points, end)).join("");
 
 // Every map is drawn the same way up, defenders at the top, from the floor plan in scouting.json.
-// Layers, bottom to top: floor, rooms (except in setup view), heat, walls, names, dots, number plates.
+// Layers, bottom to top: floor, rooms (except in setup view), heat, boxes and ledges, walls, names, dots, number plates.
 // Zooming in enlarges the floor and the heat. Text, dots and lines keep their size on screen, so close spots come apart.
 export default function MapView({ id, plan, grid, view, within, found, picked, onPick }) {
   const [focused, setFocused] = useState(null);
@@ -77,8 +77,8 @@ export default function MapView({ id, plan, grid, view, within, found, picked, o
             />
           ))}
           <g className="quiet">
-            <path className="box" d={lines(plan.boxes, "Z") + lines(plan.ledges)} />
             {heat && <image href={heat} x={found.heat.x} y={found.heat.y} width={found.heat.wide * grid} height={found.heat.high * grid} preserveAspectRatio="none" clipPath="url(#floor)" />}
+            <path className="box" d={lines(plan.boxes, "Z") + lines(plan.ledges)} />
             <path className="wall" d={floor + lines(plan.walls)} />
             <path className="barrier" d={lines(plan.barriers)} />
             {usual.map(({ room, at: [x, y] }) => (
