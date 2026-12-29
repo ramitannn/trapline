@@ -10,7 +10,7 @@ export default function Evidence({ ref, view, found, group, matches }) {
       </section>
     );
   const n = distinct(group.rounds);
-  const usual = found.usual?.find((u) => u.room === group.name);
+  const usual = (found.usual || []).filter((u) => u.room === group.name);
   const hurt = group.hits && distinct(group.hits.map((h) => h.slice(0, 2)));
   const damage = group.hits?.reduce((sum, h) => sum + h[3], 0);
   return (
@@ -22,8 +22,12 @@ export default function Evidence({ ref, view, found, group, matches }) {
         {n < WEAK && ". Weak evidence."}
       </p>
       {group.hits && <p>{hurt ? `Did damage in ${hurt} of these ${plural(n, "round")}, ${damage} damage in all. Times are the round clock.` : "No damage recorded in these rounds."}</p>}
-      {usual && <p>Estimated: in {usual.rounds} of these rounds it sits within about 1.5 metres of the blue marker.</p>}
-      {usual?.sees && <p>Predicted: the turret there faces the nearest barrier and can see {usual.sees.join(", ")}.</p>}
+      {usual.map((u) => (
+        <p key={u.at}>
+          Estimated: in {u.rounds} of these rounds it sits within about 1.5 metres of a {u.rounds < WEAK ? "white marker (weak evidence)" : "blue marker"}.
+          {u.sees && ` Predicted: it faces the nearest barrier and can see ${u.sees.join(", ")}.`}
+        </p>
+      ))}
       <ul>
         {evidence(view, group, matches).map((m) => (
           <li key={m.series}>

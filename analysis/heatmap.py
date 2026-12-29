@@ -115,16 +115,18 @@ def rounds_per_place(casts, ability, place):
 
 
 def usual_spots(places, room=haven_area):
-    """Return the busiest spot of each room, if 10 or more rounds fall within 1.5 m of it."""
+    """Return the busiest spots of each room: 5 or more rounds within 1.5 m, and 3 m or more apart, so none counts twice."""
     rooms, usual = {}, []
     for p, rounds in places.items():
         rooms.setdefault(room(*p), {})[p] = len(rounds)
     for name, spots in rooms.items():
         near = {p: sum(n for q, n in spots.items() if math.dist(p, q) <= 150) for p in spots}
-        best = max(near, key=near.get)
-        if near[best] >= 10:
+        while near and max(near.values()) >= 5:
+            best = max(near, key=near.get)
+            rounds = near[best]
+            near = {p: n for p, n in near.items() if math.dist(p, best) > 300}
             # rounded to 50 cm, so the page holds no exact positions
-            usual.append({"room": name, "rounds": near[best], "at": [round(v / 50) * 50 for v in best]})
+            usual.append({"room": name, "rounds": rounds, "at": [round(v / 50) * 50 for v in best]})
     return usual
 
 
@@ -250,7 +252,9 @@ def check():
     x, y = place({"ability": "turret", "x": 2497, "y": -8569, "z": 400, "view_x": .89, "view_y": .38, "view_z": .26}, None, floor)
     assert 2720 <= x <= 2920 and -8500 <= y <= -8330  # on a box, seen on the VOD of 2934574 map 5, round 12
     assert usual_spots({(6250, -9200): range(9), (6300, -9200): [9], (1900, -8950): range(9)}) == [
-        {"room": "A Site", "rounds": 10, "at": [6250, -9200]}]  # B Site has too few rounds to mark
+        {"room": "A Site", "rounds": 10, "at": [6250, -9200]}, {"room": "B Site", "rounds": 9, "at": [1900, -8950]}]
+    row = {(0, 0): range(6), (250, 0): range(5), (400, 0): range(4), (900, 0): range(4)}  # 900 has too few to mark
+    assert [(u["rounds"], u["at"][0]) for u in usual_spots(row, lambda x, y: "Room")] == [(9, 250)]
     here = lambda x, y: x
 
     def c(rnd, at, x, ability="turret", seconds=-5):

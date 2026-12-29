@@ -122,6 +122,10 @@
   stroke: #fff;
   stroke-width: 45;
 }
+.map .usual.weak {
+  fill: #fff;
+  stroke: var(--focus);
+}
 .map .margin {
   fill: none;
   stroke: var(--focus);
@@ -225,6 +229,10 @@
   height: 12px;
   background: var(--focus);
   transform: rotate(45deg);
+}
+.key-usual.weak {
+  border: 2px solid var(--focus);
+  background: var(--card);
 }
 .key-sight {
   width: 18px;

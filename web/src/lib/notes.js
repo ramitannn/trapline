@@ -10,7 +10,7 @@ export function notesFor(tool, view, player, fullBuysOnly) {
     has("placed") && "Where the player aimed up, the turret is put on the box in that line, up to 4.5 metres away. If there is no box there, the round is left out.",
     has("placed") && "The turret's direction is predicted, not recorded: it is taken to face the nearest barrier. Compared with 244 defence turrets that hurt someone, from all teams on Haven and Ascent, 207 had their target inside the predicted view. A turret turned another way will be wrong.",
     has("placed") && "The view is 100 degrees wide and stops at walls. Boxes are not taken into account, so it may see less. No firing range is published, so the view is cut at 50 metres.",
-    has("placed", "alarmbotPlaced") && "The blue marker is shown only when 10 or more estimated spots fall within 1.5 metres of each other.",
+    has("placed", "alarmbotPlaced") && "A blue marker means 10 or more estimated spots fall within 1.5 metres of it. A white marker means 5 to 9, which is weak evidence, and shows only while its room is picked.",
     has("landing", "setup") && "Landing spots are estimated from where the player stood and aimed. Tested on 25 buy-phase swarms that hurt someone, about half were within 5 metres. Throws that bounce off a wall can be wrong.",
     has("turret", "alarmbot", "nanoswarm") && "Spots show where the player stood, not where the ability landed.",
     killjoy && "Only the time before the barriers drop is counted. If a gadget was moved, its last spot counts.",

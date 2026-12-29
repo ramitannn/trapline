@@ -22,8 +22,10 @@ export default function MapView({ id, plan, grid, view, within, found, picked, o
   const still = ([x, y]) => `translate(${x} ${y}) scale(${1 / at.k})`;
   const plate = (name, weak) => platePoint(id, name, weak, plan.labels);
   const floor = lines(plan.outline, "Z");
+  // A spot under 10 rounds is weak evidence, so it shows only while its room is picked.
+  const usual = (found.usual || []).filter((u) => u.rounds >= WEAK || u.room === picked);
   const setupMode = view === "setup";
-  const { dots = [], usual = [], total } = found;
+  const { dots = [], total } = found;
   const selected = found.areas.find((a) => a.name === picked) || found.areas[0];
   const rooms = setupMode ? setupMarks(selected) : found.areas.map((a) => ({ name: a.name, n: distinct(a.rounds) })).map((r) => ({ ...r, weak: r.n < WEAK }));
   const busy = new Set(rooms.map((r) => r.name));
@@ -78,14 +80,14 @@ export default function MapView({ id, plan, grid, view, within, found, picked, o
           ))}
           <g className="quiet">
             {heat && <image href={heat} x={found.heat.x} y={found.heat.y} width={found.heat.wide * grid} height={found.heat.high * grid} preserveAspectRatio="none" clipPath="url(#floor)" />}
-            {usual.map((u) => u.view && <path key={u.room} className="sight" d={lines([u.view], "Z")} />)}
+            {usual.map((u) => u.view && <path key={u.at} className="sight" d={lines([u.view], "Z")} />)}
             <path className="box" d={lines(plan.boxes, "Z") + lines(plan.ledges)} />
             <path className="wall" d={floor + lines(plan.walls)} />
             <path className="barrier" d={lines(plan.barriers)} />
-            {usual.map(({ room, at: [x, y] }) => (
-              <g key={room}>
+            {usual.map(({ rounds, at: [x, y] }) => (
+              <g key={`${x},${y}`}>
                 <circle className="margin" cx={x} cy={y} r={within} />
-                <path className="usual" transform={still([x, y])} d="M0,-130l130,130l-130,130l-130,-130Z" />
+                <path className={rounds < WEAK ? "usual weak" : "usual"} transform={still([x, y])} d="M0,-130l130,130l-130,130l-130,-130Z" />
               </g>
             ))}
             {Object.entries(plan.labels)
@@ -109,7 +111,7 @@ export default function MapView({ id, plan, grid, view, within, found, picked, o
         <p className="hint">Scroll to zoom, drag to move</p>
         <ZoomButtons k={at.k} {...zoom} />
       </div>
-      <MapKey heat={!!heat} usual={usual.length > 0} sight={usual.some((u) => u.view)} barriers={plan.barriers.length > 0} kills={view === "kills"} setup={setupMode} />
+      <MapKey heat={!!heat} usual={usual.length > 0} weakSpot={usual.some((u) => u.rounds < WEAK)} sight={usual.some((u) => u.view)} barriers={plan.barriers.length > 0} kills={view === "kills"} setup={setupMode} />
     </section>
   );
 }
