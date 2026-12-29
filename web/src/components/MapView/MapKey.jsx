@@ -13,7 +13,7 @@ export default function MapKey({ start, empty, heat, usual, weakSpot, sight, bar
       )}
       {!empty && (
         <span>
-          <i className="key-weak">3</i> Weak: under 10 rounds
+          <i className="key-weak">A Link 3</i> Grey number: under 10 rounds, weak
         </span>
       )}
       {usual && (
