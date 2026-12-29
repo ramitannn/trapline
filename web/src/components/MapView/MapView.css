@@ -111,6 +111,12 @@
   stroke: var(--barrier);
   stroke-width: calc(85px / var(--k));
 }
+.map .sight {
+  fill: var(--sight);
+  stroke: var(--focus);
+  stroke-width: calc(20px / var(--k));
+  stroke-dasharray: calc(90px / var(--k)) calc(60px / var(--k));
+}
 .map .usual {
   fill: var(--focus);
   stroke: #fff;
@@ -219,6 +225,12 @@
   height: 12px;
   background: var(--focus);
   transform: rotate(45deg);
+}
+.key-sight {
+  width: 18px;
+  height: 12px;
+  border: 1px dashed var(--focus);
+  background: var(--sight);
 }
 .key-barrier {
   width: 18px;

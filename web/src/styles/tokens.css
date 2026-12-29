@@ -26,6 +26,7 @@
   --picked: #b5e6fa; /* the room being read */
   --picked-pale: #eaf6fc; /* the same room under heat, so the two colours do not mix to grey */
   --focus: #1d76bb; /* keyboard focus, and the usual-spot marker */
+  --sight: rgb(29 118 187 / 0.16); /* what a turret can see: --focus, see-through */
   --box: rgb(42 42 42 / 0.32); /* boxes and ledges: see-through, so it shows on white and on heat */
   --barrier: #1d76bb;
 

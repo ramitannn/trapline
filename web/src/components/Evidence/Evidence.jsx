@@ -23,6 +23,7 @@ export default function Evidence({ ref, view, found, group, matches }) {
       </p>
       {group.hits && <p>{hurt ? `Did damage in ${hurt} of these ${plural(n, "round")}, ${damage} damage in all. Times are the round clock.` : "No damage recorded in these rounds."}</p>}
       {usual && <p>Estimated: in {usual.rounds} of these rounds it sits within about 1.5 metres of the blue marker.</p>}
+      {usual?.sees && <p>Predicted: the turret there faces the nearest barrier and can see {usual.sees.join(", ")}.</p>}
       <ul>
         {evidence(view, group, matches).map((m) => (
           <li key={m.series}>

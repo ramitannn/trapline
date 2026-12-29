@@ -1,0 +1,75 @@
+"""Estimate which way a defence Killjoy turret faces and what it can see.
+
+The feed does not record a turret's direction. The player's aim is no guide: they can flip the turret, and since patch
+12.04 (3 March 2026) turn it to any angle. So the rule is that it faces the nearest barrier, where attackers come from.
+Tested on the players that turrets hurt on Haven and Ascent, all teams: 207 of 244 were inside the predicted cone.
+On the 101 not looked at when choosing the rule it was 89, against 19 for the player's aim.
+"""
+import math
+
+from callouts import PLANS, area
+
+CONE = 100  # degrees a turret can see, since patch 8.0
+SIGHT = 5000  # cm. No limit is published; 95% of the turret hits in FlyQuest Red's matches are within 49 m
+
+
+def bearing(a, b):
+    return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+
+
+def facing(map_name, at):
+    """Return the likely bearing of a defence turret at a spot: towards the middle of the nearest barrier."""
+    middles = [((x0 + x1) / 2, (y0 + y1) / 2) for (x0, y0), (x1, y1) in PLANS[map_name].BARRIERS]
+    return bearing(at, min(middles, key=lambda m: math.dist(m, at)))
+
+
+def view(map_name, at, middle):
+    """Return the floor a turret can see, as a polygon. Walls block it. Boxes do not, as their heights are not known."""
+    plan = PLANS[map_name]
+    walls = [(a, b) for loop in plan.OUTLINE for a, b in zip(loop, loop[1:] + loop[:1])]
+    walls += [piece for line in plan.WALLS for piece in zip(line, line[1:])]
+    # a ray each degree, and one on both sides of every corner, so the edges are sharp
+    turns = {float(t) for t in range(-CONE // 2, CONE // 2 + 1)}
+    for corner in {p for wall in walls for p in wall}:
+        turn = (bearing(at, corner) - middle + 180) % 360 - 180
+        turns |= {t for t in (turn - .01, turn + .01) if abs(t) <= CONE / 2}
+    points = [at]
+    for turn in sorted(turns):
+        dx, dy = (f(math.radians(middle + turn)) for f in (math.cos, math.sin))
+        far = SIGHT
+        for (x0, y0), (x1, y1) in walls:
+            wx, wy = x1 - x0, y1 - y0
+            cross = dx * wy - dy * wx
+            if cross:
+                along = ((x0 - at[0]) * wy - (y0 - at[1]) * wx) / cross
+                if 0 < along < far and 0 <= ((x0 - at[0]) * dy - (y0 - at[1]) * dx) / cross <= 1:
+                    far = along
+        points.append((round(at[0] + dx * far), round(at[1] + dy * far)))
+    return points
+
+
+def places(map_name, polygon, step=50):
+    """Return the rooms inside a view, most floor first. Slivers under 5 square metres are left out."""
+    size = {}
+    inside = lambda x, y: sum((y0 <= y) != (y1 <= y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0)
+                              for (x0, y0), (x1, y1) in zip(polygon, polygon[1:] + polygon[:1])) % 2
+    xs, ys = zip(*polygon)
+    for x in range(int(min(xs)), int(max(xs)), step):
+        for y in range(int(min(ys)), int(max(ys)), step):
+            if inside(x, y):
+                name = area(map_name, x, y)
+                size[name] = size.get(name, 0) + (step / 100) ** 2
+    return sorted((n for n in size if size[n] >= 5), key=lambda n: -size[n])
+
+
+def check():
+    garage = (-250, -8500)  # Haven, C Garage: the barrier is on the attackers' side, at larger y
+    seen = view("haven", garage, facing("haven", garage))
+    assert 0 < facing("haven", garage) < 90
+    assert seen[0] == garage and all(math.dist(garage, p) <= SIGHT + 1 for p in seen)
+    assert places("haven", seen)[0] == "C Garage" and "C Site" not in places("haven", seen)  # not through the wall
+
+
+if __name__ == "__main__":
+    check()
+    print("ok")

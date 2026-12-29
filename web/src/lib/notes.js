@@ -8,6 +8,8 @@ export function notesFor(tool, view, player, fullBuysOnly) {
     has("setup") && "Turret and alarmbot rooms show where the player stood, not where the gadget landed.",
     has("placed", "alarmbotPlaced") && `Spots are estimated: the player's aim is followed to the floor, a wall or the edge of the gadget's reach, about ${has("placed") ? "4.5" : "10"} metres. ${has("placed") ? "The 11 turrets visible" : "The 10 alarmbots"} in one Haven match were compared with the video's minimap: every room was right, and most spots were within a metre.`,
     has("placed") && "Where the player aimed up, the turret is put on the box in that line, up to 4.5 metres away. If there is no box there, the round is left out.",
+    has("placed") && "The turret's direction is predicted, not recorded: it is taken to face the nearest barrier. Compared with 244 defence turrets that hurt someone, from all teams on Haven and Ascent, 207 had their target inside the predicted view. A turret turned another way will be wrong.",
+    has("placed") && "The view is 100 degrees wide and stops at walls. Boxes are not taken into account, so it may see less. No firing range is published, so the view is cut at 50 metres.",
     has("placed", "alarmbotPlaced") && "The blue marker is shown only when 10 or more estimated spots fall within 1.5 metres of each other.",
     has("landing", "setup") && "Landing spots are estimated from where the player stood and aimed. Tested on 25 buy-phase swarms that hurt someone, about half were within 5 metres. Throws that bounce off a wall can be wrong.",
     has("turret", "alarmbot", "nanoswarm") && "Spots show where the player stood, not where the ability landed.",

@@ -1,5 +1,5 @@
 // What the marks mean. Only marks on this map are listed.
-export default function MapKey({ heat, usual, barriers, kills, setup }) {
+export default function MapKey({ heat, usual, sight, barriers, kills, setup }) {
   return (
     <p className="key">
       {!setup && heat ? (
@@ -17,6 +17,11 @@ export default function MapKey({ heat, usual, barriers, kills, setup }) {
       {usual && (
         <span>
           <i className="key-usual" /> Most likely spot, estimated. Zoom in to see its margin of error as a ring
+        </span>
+      )}
+      {sight && (
+        <span>
+          <i className="key-sight" /> What the turret can likely see, predicted
         </span>
       )}
       {barriers && (

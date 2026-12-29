@@ -11,6 +11,7 @@ from collections import Counter
 from functools import partial
 
 from callouts import CALLOUTS, PLANS, ROOMS, area as area_on
+from facing import facing, places, view as turret_view
 from heatmap import GRID, KEEP, LANDING_BLUR, effects, heat, last_casts, load as load_killjoy, open_floor, rounds_at, usual_spots
 from operator_profile import BUCKETS, bucket, load as load_operator, rounds_by, spot
 from parse_match import FLYQUEST_RED, OUT
@@ -86,6 +87,9 @@ def killjoy_views(map_name, matches, data, full_buys=None):
         found = group(len(kept), areas) | {"heat": picture(heat(spots, floor, *wide))}
         if landed and ability != "nanoswarm":
             found["usual"] = usual_spots(spots, room_at)
+            for u in found["usual"] if ability == "turret" else []:
+                u["view"] = turret_view(map_name, u["at"], facing(map_name, u["at"]))
+                u["sees"] = places(map_name, u["view"])
             known = {r for spot in spots.values() for r in spot}
             found["unknown"] = Counter(room_at(float(c["x"]), float(c["y"]))
                                        for r, (c,) in last_casts(rows, ability).items() if r not in known).most_common()
@@ -206,6 +210,7 @@ def check(data, full_buy_defence):
     bot = views["alarmbotPlaced"][EVERYONE]
     assert not bot["unknown"] and bot["total"] == 100 and areas(bot)["B Site"] == 76
     assert "C Garage" in {u["room"] for u in placed["usual"]}  # seen on the VOD of 2934574 map 5, round 2
+    assert all("view" in u for u in placed["usual"]) and not any("view" in u for u in bot["usual"])
     assert areas(views["start"]["edith"]) == {"A Site": 17, "C Site": 14, "B Site": 2, "C Garage": 1}
     times = haven["views"]["kills"]["edith"]
     kill_count = {t: sum(len(a["rounds"]) for a in g["areas"]) for t, g in times.items()}
