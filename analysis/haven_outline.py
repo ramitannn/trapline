@@ -139,3 +139,46 @@ BARRIERS = [
     [(710, -7820), (-415, -7820)],
     [(-2390, -7720), (-2940, -7720)],
 ]
+
+# The first point is the place of the room's label. A further one covers a part nearer to another room's label.
+CALLOUTS = {
+    "A Site": [(6250, -9200)], "A Tower": [(6550, -10250)], "A Link": [(3900, -9350)],
+    "A Sewer": [(3450, -7950)], "A Long": [(6000, -6750)], "A Lobby": [(3650, -6200)],
+    "A Garden": [(3300, -4450)], "B Site": [(1900, -8950)], "B Back": [(1900, -10450)],
+    "C Site": [(-2250, -8900)], "C Link": [(-200, -10200)], "C Window": [(100, -8850)],
+    "C Garage": [(200, -7850)], "C Cubby": [(-2250, -6350)], "C Long": [(-2450, -5150)],
+    "C Lobby": [(-1050, -4700)], "Mid Doors": [(350, -6300)], "Mid Courtyard": [(1900, -6800)],
+    "Mid Window": [(1800, -5550)], "Defender Spawn": [(3100, -12350)], "Attacker Spawn": [(1550, -2600)],
+}
+
+# Where one room ends and the next begins: doors, barriers, windows and ledges, as lines from wall to wall.
+BORDERS = [
+    [(4610, -11190), (3985, -11195)],  # Defender Spawn / A Link
+    [(6100, -11715), (6100, -11190)],  # Defender Spawn / A Tower
+    [(115, -11135), (-310, -11135)],  # Defender Spawn / C Link
+    [(7000, -10230), (6230, -10230)],  # A Tower / A Site, over the railing
+    [(5290, -10820), (5290, -10375)],  # A Link / A Site
+    [(2910, -9500), (2910, -9090)],  # A Link / B Site
+    [(7020, -7670), (6490, -7670)],  # A Site / A Long, barrier
+    [(5280, -8410), (5280, -7985)],  # A Site / A Sewer, barrier
+    [(3560, -6770), (3270, -6770)],  # A Sewer / A Lobby
+    [(4055, -6630), (4055, -6170)],  # A Long / A Lobby
+    [(3620, -5525), (3300, -5525)],  # A Lobby / A Garden
+    [(2725, -4975), (2480, -4975)],  # A Garden / Mid Window
+    [(2180, -4610), (2210, -3985)],  # A Garden / Attacker Spawn
+    [(2310, -10325), (1480, -10325)],  # B Site / B Back
+    [(895, -9880), (895, -9480)],  # B Site / C Link
+    [(2010, -8215), (1565, -8215)],  # B Site / Mid Courtyard, barrier
+    [(2815, -5875), (1190, -5875)],  # Mid Courtyard / Mid Window, wall and window
+    [(710, -6815), (710, -5885), (815, -5885)],  # Mid Courtyard / Mid Doors
+    [(420, -7245), (-120, -7245)],  # Mid Doors / C Garage
+    [(1020, -5050), (525, -5050)],  # Mid Doors / Attacker Spawn
+    [(-1090, -10915), (-1090, -10380)],  # C Link / C Site
+    [(-285, -9270), (-515, -9270)],  # C Link / C Window
+    [(710, -8775), (-415, -8775)],  # C Window / C Garage, wall and window
+    [(-1385, -8505), (-1385, -8110)],  # C Garage / C Site
+    [(-2390, -7720), (-2940, -7720)],  # C Site / C Long, barrier
+    [(-2390, -6910), (-2395, -6190)],  # C Long / C Cubby
+    [(-1650, -5430), (-1650, -4980)],  # C Long / C Lobby
+    [(95, -4610), (90, -3880)],  # C Lobby / Attacker Spawn
+]
