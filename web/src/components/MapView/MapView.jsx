@@ -3,7 +3,7 @@ import { useZoom } from "../../hooks/useZoom.js";
 import { WEAK, distinct, plural, setupMarks, targets } from "../../lib/findings.js";
 import { paint } from "../../lib/heat.js";
 import { joinDots, killDots, labelPoint, mapBox, onScreen, reach, routeName, siteLetters, startOn } from "../../lib/mapLayout.js";
-import { isSetup, utilityOf } from "../../lib/tools.js";
+import { isKills, isSetup, isStarts, utilityOf } from "../../lib/tools.js";
 import { lasts, momentOf, whereAt } from "../../lib/playback.js";
 import MapKey from "./MapKey.jsx";
 import Playback from "./Playback.jsx";
@@ -51,13 +51,13 @@ export default function MapView({ id, plan, grid, view, within, many, found, pic
     const mark = marks.find((r) => r.name === name);
     if (mark) return [name, ...mark.lines];
     if (!n) return [name];
-    if (watcher && name === near) return [name, `Started here ${plural(watcher[2], "time")}`, watcher[3].to && `Likely watching ${watcher[3].to}`, watcher[3].to && `${watcher[3].shots} of ${watcher[3].of} pro shots${watcher[3].of < WEAK ? ", weak" : ""}`].filter(Boolean);
+    if (watcher && name === near) return [name, `Started here ${plural(watcher[2], "time")}`, watcher[3].to && `Likely watching ${watcher[3].to}`, watcher[3].to && `${watcher[3].shots} of ${watcher[3].of} pro ${view === "ultStart" ? "Operator " : ""}shots${watcher[3].of < WEAK ? ", weak" : ""}`].filter(Boolean);
     const more = boxes.some((b) => b.name === name) && (open && name === picked ? "See less" : "See more");
     const hits = open && name === picked && spot?.hits?.[1] > 0 && `${spot.hits[0]} of ${spot.hits[1]} hits in view${spot.hits[1] < WEAK ? ", weak" : ""}`;
     return [name, utilityOf(view), `${n} of ${plural(total, "round")}${n < WEAK ? ", weak" : ""}`, hits, more].filter(Boolean);
   };
   // Start spots, close ones joined. The likely view shows only for the one pointed at.
-  const starts = view === "start" ? joinDots(dots, (JOIN * big) / at.k) : [];
+  const starts = isStarts(view) ? joinDots(dots, (JOIN * big) / at.k) : [];
   const watcher = starts.find((d) => `${d.slice(0, 2)}` === shown);
   const named = near || (chosen && !setupMode ? picked : null);
   // A setup's own two rooms keep their labels: which gadget is where is the answer.
@@ -141,7 +141,7 @@ export default function MapView({ id, plan, grid, view, within, many, found, pic
             {[watcher?.[3].view, ...(aimed?.shots || []).map((s) => s[7])].filter(Boolean).map((view, i) => (
               <path key={i} className="sight" d={lines([view], "Z")} />
             ))}
-            {(time === null ? dots : kills.map((k) => [k.dot[0], k.dot[1], k.shots.length])).map(([x, y, n]) => view === "kills" && (
+            {(time === null ? dots : kills.map((k) => [k.dot[0], k.dot[1], k.shots.length])).map(([x, y, n]) => isKills(view) && (
               <circle key={`${x},${y}`} className="dot" transform={still([x, y])} r={95 * Math.sqrt(n)} />
             ))}
             {players.map(({ at, sure, trail }, i) => (
@@ -186,7 +186,7 @@ export default function MapView({ id, plan, grid, view, within, many, found, pic
             </g>
           ))}
           {spots.filter((u) => !u.wire).map((u) => (
-            <g key={u.at} className={u === spot ? "spot aimed" : "spot"} role="button" tabIndex={0} aria-pressed={u === spot} aria-label={`Likely spot in ${u.room}, ${u.rounds} rounds`} onPointerEnter={() => onAim(u)} onFocus={() => onAim(u)} onClick={() => onAim(u)}>
+            <g key={u.at} className={u === spot ? "spot aimed" : "spot"} role="button" tabIndex={0} aria-pressed={u === spot} aria-label={`${view === "anchor" ? "Common" : "Likely"} spot in ${u.room}, ${u.rounds} rounds`} onPointerEnter={() => onAim(u)} onFocus={() => onAim(u)} onClick={() => onAim(u)}>
               <circle className="margin" cx={u.at[0]} cy={u.at[1]} r={within} />
               <circle className={u.rounds < WEAK ? "usual weak" : "usual"} transform={still(u.at)} r="105" />
             </g>
@@ -214,7 +214,7 @@ export default function MapView({ id, plan, grid, view, within, many, found, pic
       </div>
       {replay && <Playback time={time ?? 0} end={Math.ceil(replay.round.end)} title={replay.title} speed={2} going={`${alive(true)} against ${alive(false)} alive${now.plant ? ", bomb planted" : ""}.`} last={{ name: "Close replay", act: onClose }} onTime={setTime} />}
       {found.tracks?.length > 0 && <Playback time={time} end={lasts(found)} speed={4} last={{ name: "All kills", on: time === null, act: () => setTime(null) }} going={`${players.length} of ${found.tracks.length} Operator players still alive in their round.`} onTime={setTime} />}
-      <MapKey replay={!!replay} start={startOn(id)} empty={!found.areas.length} heat={!!heat} usual={spots.some((u) => !u.wire)} wires={wires.some((u) => u.rounds >= WEAK)} weakWire={wires.some((u) => u.rounds < WEAK)} weakSpot={spots.some((u) => !u.wire && u.rounds < WEAK)} sight={spot?.sees?.length > 0} watch={starts.some((d) => d[3].view)} playing={players.length > 0} tunnels={plan.tunnels?.length > 0} windows={plan.windows?.length > 0} route={plan.routes?.length > 0 && routeName(id)} barriers={plan.barriers.length > 0} kills={view === "kills"} shots={kills.length > 0} movedShot={whole.some((s) => s[5] === null || s[5] > MOVED)} setup={setupMode} />
+      <MapKey replay={!!replay} start={startOn(id)} empty={!found.areas.length} heat={!!heat} usual={spots.some((u) => !u.wire)} wires={wires.some((u) => u.rounds >= WEAK)} weakWire={wires.some((u) => u.rounds < WEAK)} weakSpot={spots.some((u) => !u.wire && u.rounds < WEAK)} sight={spot?.sees?.length > 0} watch={starts.some((d) => d[3].view)} playing={players.length > 0} tunnels={plan.tunnels?.length > 0} windows={plan.windows?.length > 0} route={plan.routes?.length > 0 && routeName(id)} barriers={plan.barriers.length > 0} kills={isKills(view) && (view === "ult" ? "Kill with Chamber's ult" : "Operator kill")} shots={kills.length > 0} movedShot={whole.some((s) => s[5] === null || s[5] > MOVED)} setup={setupMode} />
     </section>
   );
 }

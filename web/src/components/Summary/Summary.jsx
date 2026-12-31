@@ -1,13 +1,13 @@
 import { byBuy, context, distinct, facts, headline, placedLater, setupsWith } from "../../lib/findings.js";
-import { isSetup } from "../../lib/tools.js";
+import { isKills, isSetup, isStarts } from "../../lib/tools.js";
 import "./Summary.css";
 
 // The answer first, then the same three facts for every finding. The two lines on buys and setups follow the chosen place.
-export default function Summary({ view, estimated, margin, player, found, map, group, setups }) {
-  const buys = group && setups && !map.only && byBuy(group, setups, map.matches);
+export default function Summary({ view, estimated, margin, player, found, map, group, setups, played = setups }) {
+  const buys = group && played && !map.only && byBuy(group, played, map.matches);
   const [top, next] = group && setups && !isSetup(view) ? setupsWith(group, setups) : [];
   const { often, sample, trust } = facts(found, map);
-  const fold = found.areas.length > 0 && !isSetup(view) && !["start", "kills"].includes(view); // one gadget's fine print is long, the rest is one line
+  const fold = found.areas.length > 0 && !isSetup(view) && !isStarts(view) && !isKills(view); // one gadget's fine print is long, the rest is one line
   return (
     <section className="summary" aria-label="Answer">
       <p className="headline" role="status">

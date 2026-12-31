@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { NO_TURRET_DAMAGE, WEAK, day, distinct, evidence, plural, proofOf, targets, watched } from "../../lib/findings.js";
+import { isKills } from "../../lib/tools.js";
 import "./Evidence.css";
 
 // The rounds behind the chosen place, so a coach can open the right video. Folded until asked for.
@@ -26,7 +27,7 @@ export default function Evidence({ ref, start, view, found, group, spots, spot, 
         <h2>Rounds to watch: {group.name}</h2>
         <small aria-live="polite">
           {wire ? `${plural(wire.rounds, "round")} with the outlined wire` : `${n} of ${plural(found.total, "round")}`}
-          {view === "kills" && `, ${plural(group.rounds.length, "kill")}`}
+          {isKills(view) && `, ${plural(group.rounds.length, "kill")}`}
           {(wire ? wire.rounds : n) < WEAK && ". Weak evidence"}
         </small>
       </summary>
@@ -45,7 +46,7 @@ export default function Evidence({ ref, start, view, found, group, spots, spot, 
       )}
       {spot && !wire && (
         <p>
-          Estimated: in {spot.rounds} of these rounds it sits within about 1.5 metres of the outlined circle{spot.rounds < WEAK && " (weak evidence)"}.
+          {view === "anchor" ? "In" : "Estimated: in"} {spot.rounds} of these rounds {view === "anchor" ? "the anchor was" : "it sits"} within about 1.5 metres of the outlined circle{spot.rounds < WEAK && " (weak evidence)"}.
           {spot.sees && (spot.sees.length ? ` Predicted: it can likely see ${spot.sees.join(", ")}.` : (spot.could ? ` It could face ${spot.could.join(" or ")}: both ways in are in plain sight, so no direction is shown.` : " Which way it faces cannot be predicted here, as no barrier is in sight."))}
           {spot.hits && ` ${proofOf(spot)}`}
           {spots.length > 1 && " Point at another circle for its own."}

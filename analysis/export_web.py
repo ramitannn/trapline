@@ -1,7 +1,7 @@
 """Write web/public/data/scouting.json, FlyQuest Red's findings with the rounds behind them, and data/pros/<map>.json, the same
-findings for every pro team's Killjoy and Cypher together, and data/teams/<team id>.json, the same findings for one pro team's latest season.
+findings for every pro team's Killjoy, Cypher and Chamber together, and data/teams/<team id>.json, the same findings for one pro team's latest season.
 
-Needs `python analysis/parse_match.py all`, `python analysis/pros.py`, `python analysis/pros.py cypher` `python analysis/weapons.py` and `python analysis/heights.py` first. The files hold round lists, so git ignores
+Needs `python analysis/parse_match.py all`, `python analysis/pros.py`, `python analysis/pros.py cypher`, `python analysis/pros.py chamber`, `python analysis/weapons.py` and `python analysis/heights.py` first. The files hold round lists, so git ignores
 them, and the website must sit behind a password when hosted.
 """
 import base64
@@ -17,7 +17,7 @@ from itertools import groupby
 
 from angles import FOLDER as WEAPONS, WIDE, held
 from callouts import CALLOUTS, PLANS, ROOMS, area as area_on, inside, turn, turned
-from facing import CONE, bearing, blocked, clear_shot, facing, places, rivals, view as turret_view
+from facing import CONE, PLAYER_SIGHT, bearing, blocked, clear_shot, facing, places, rivals, view as turret_view
 from heatmap import GRID, LANDING_BLUR, effects, heat, last_casts, load as load_killjoy, open_floor, rounds_at, usual_spots, spread
 from operator_profile import BUCKETS, bucket, load as load_operator, rounds_by, spot
 from parse_match import FLYQUEST_RED, OUT
@@ -31,16 +31,20 @@ BUYS = {"fullBuys": "f", "lowBuys": "l", "pistols": "p"}  # where the findings o
 KINDS = (None, *BUYS)  # None is all rounds
 KILLJOY_MAPS = ("haven", "ascent", "pearl")  # FlyQuest Red ran no Killjoy on the others in 2026
 CYPHER_MAPS = ("fracture",)  # the same for Cypher
+CHAMBER_MAPS = ("breeze", "fracture")  # and for Chamber
 # defence rounds of every pro team, checked on each run
 PRO_ROUNDS = {
     "killjoy": {"haven": 2309, "icebox": 2308, "pearl": 972, "ascent": 1016, "lotus": 418, "fracture": 84, "split": 25, "abyss": 18, "bind": 12},
     "cypher": {"haven": 5580, "sunset": 2059, "ascent": 1312, "fracture": 1103, "lotus": 894, "split": 759, "pearl": 136, "abyss": 64,
-               "corrode": 198, "bind": 189, "breeze": 60, "summit": 12}}
+               "corrode": 198, "bind": 168, "breeze": 60, "summit": 12},
+    "chamber": {"lotus": 906, "haven": 512, "corrode": 477, "pearl": 458, "bind": 412, "ascent": 387, "split": 322, "fracture": 263, "breeze": 246,
+                "sunset": 186, "abyss": 130, "icebox": 57, "summit": 19}}
 # (view, ability, whether it shows the estimated landing instead of where the player stood)
 GADGETS = {
     "killjoy": (("turret", "turret", False), ("placed", "turret", True), ("alarmbot", "alarmbot", False), ("alarmbotPlaced", "alarmbot", True),
                 ("nanoswarm", "nanoswarm", False), ("landing", "nanoswarm", True)),
-    "cypher": (("wire", "trapwire", True), ("trapwire", "trapwire", False), ("spycam", "spycam", False), ("cage", "cyber-cage", False))}
+    "cypher": (("wire", "trapwire", True), ("trapwire", "trapwire", False), ("spycam", "spycam", False), ("cage", "cyber-cage", False)),
+    "chamber": (("tripPlaced", "trademark", True), ("trip", "trademark", False), ("anchor", "rendezvous", True))}
 PROS_LEAST = 20  # rounds a pro needs to be listed by name. Everyone counts in the total.
 SHOWN = ("series", "opponent", "date", "turretDamage", "buys")
 PATH = pathlib.Path("web/public/data/scouting.json")
@@ -222,6 +226,10 @@ def gadget_views(agent, map_name, matches, data, only=None, names=None, share=0,
                 shared.setdefault((x // 50 * 50 + 25, y // 50 * 50 + 25), []).extend(r)
         wide = [LANDING_BLUR] if landed and ability == "nanoswarm" else []
         found = group(len(kept), areas) | ({"heat": picture(heat(shared, floor, *wide))} if shared else {})
+        if ability == "trademark":
+            found["every"] = round_refs(kept)  # Chamber has no whole setup, which is what the page counts buys from
+        if ability == "rendezvous":  # known only from a teleport, so it is out of those rounds, and `of` is all with Chamber
+            found |= {"total": len({r for found_at in spots.values() for r in found_at}), "of": len(kept)}
         if landed and ability != "nanoswarm":
             found["usual"] = [] if wires else usual_spots(spots, room_at, max(5, share * len(kept)), partial(inside, PLANS[map_name].OUTLINE))
             for u in found["usual"]:
@@ -244,9 +252,10 @@ def gadget_views(agent, map_name, matches, data, only=None, names=None, share=0,
                                            "at": [sum(v) / 2 for v in zip(*ends)], "wire": ends,
                                            "players": len({rounds[k][0] for k in keys}), "list": sorted((by_game[g], int(n)) for g, n in keys)})
             known = {r for spot in spots.values() for r in spot}
-            found["unknown"] = Counter(room_at(float(c["x"]), float(c["y"]))
-                                       for r, (c, *_) in last_casts(rows, ability).items() if r not in known).most_common()
-        if ability not in ("nanoswarm", "cyber-cage"):  # those are thrown all round long
+            if ability != "rendezvous":
+                found["unknown"] = Counter(room_at(float(c["x"]), float(c["y"]))
+                                           for r, (c, *_) in last_casts(rows, ability).items() if r not in known).most_common()
+        if ability not in ("nanoswarm", "cyber-cage", "rendezvous"):  # those are thrown all round long
             found["later"] = Counter(placed_later(rows, ability, room_at).values()).most_common()
         if ability in ("turret", "nanoswarm"):  # trapwires do damage too, but the feed does not say which wire did it
             for a in found["areas"]:
@@ -255,10 +264,23 @@ def gadget_views(agent, map_name, matches, data, only=None, names=None, share=0,
                              if at[0] in c and room_at(float(c[at[0]]), float(c[at[1]])) == a["name"]]
         return found
 
+    def round_refs(keys):
+        return sorted((by_game[game], int(number)) for game, number in keys)
+
     names = names or sorted({name for name, _ in rounds.values()}, key=lambda n: -sum(n == v[0] for v in rounds.values()))
     views = {}
     for view, ability, landed in GADGETS[agent]:
         views[view] = {p: {ANY_TIME: gadget_group(ability, p, landed)} for p in [EVERYONE, *names]}
+    if agent == "chamber":
+        def ult_group(player, spots_of):
+            kept = [k for k, (name, _) in rounds.items() if player in (EVERYONE, name)]
+            # the likely view of a start is learned from Operator kills. angles.py tests it on ult kills
+            return gun_group(map_name, by_game, [u | {"map": map_name, "game_id": g, "series": g, "round": n, "player": rounds[g, n][0], "agent": agent, "saved": False}
+                                                 for g, n in kept for u in spots_of(hits[g, n])]) | {"of": len(kept)}
+        for view, spots_of in (("ultStart", lambda u: [u["start"]] if u["start"] else []), ("ult", lambda u: u["kills"])):
+            views[view] = {p: {ANY_TIME: ult_group(p, spots_of)} for p in [EVERYONE, *names]}
+        shown = {view: {p: times for p, times in people.items() if times[ANY_TIME]["total"] or view.startswith("trip")} for view, people in views.items()}
+        return {view: people for view, people in shown.items() if people}
 
     def rooms_of(ability):
         """Return {round: [the room the player stood in for each gadget left out]}."""
@@ -304,9 +326,6 @@ def gadget_views(agent, map_name, matches, data, only=None, names=None, share=0,
             room = room_at(float(cast[at[0]]), float(cast[at[1]]))
             setups[by_round[key]]["loose"].setdefault(room, set()).add(key)
 
-    def round_refs(keys):
-        return sorted((by_game[game], int(number)) for game, number in keys)
-
     def setup_group(player):
         kept = {key for key, (name, _) in rounds.items() if player in (EVERYONE, name)}
         selected = {name: setup["rounds"] & kept for name, setup in setups.items()}
@@ -337,7 +356,7 @@ def on_floor(map_name, at):
 @cache
 def shot_view(map_name, start, end):
     """The floor in a 50 degree view from where a kill was shot, towards the person killed."""
-    return turret_view(map_name, on_floor(map_name, start), bearing(start, end), 2 * WIDE, end)
+    return turret_view(map_name, on_floor(map_name, start), bearing(start, end), 2 * WIDE, end, PLAYER_SIGHT)
 
 
 def start_view(map_name, at, room):
@@ -345,7 +364,7 @@ def start_view(map_name, at, room):
     at = on_floor(map_name, at)
     angle = held(map_name, at)
     return {"room": room} | ({"to": angle["to"], "shots": angle["shots"], "of": angle["of"],
-                              "view": turret_view(map_name, at, angle["bearing"], 2 * WIDE)} if angle and angle["to"] != room else {})
+                              "view": turret_view(map_name, at, angle["bearing"], 2 * WIDE, limit=PLAYER_SIGHT)} if angle and angle["to"] != room else {})
 
 
 def walked(map_name, track):
@@ -355,31 +374,35 @@ def walked(map_name, track):
             for i, (t, x, y) in enumerate(points)]
 
 
+def gun_group(map_name, by_game, rows):
+    """One finding from round starts or kills with a gun. `by_game` numbers the matches."""
+    areas = {p: [(by_game[g], n) for g, _, n in r] for p, r in rounds_by(rows, spot).items()}
+    # rounded to 50 cm, so the page holds no exact positions
+    dots = {}
+    for r in rows:
+        if r["x"]:
+            dots.setdefault((round(float(r["x"]) / 50) * 50, round(float(r["y"]) / 50) * 50), []).append(spot(r))
+    starts = rows and "victim_x" not in rows[0]
+    found = group(len({(r["game_id"], r["round"]) for r in rows}), areas) | {
+        "dots": [[*p, len(rooms), *([start_view(map_name, p, max(rooms, key=rooms.count))] if starts else [])] for p, rooms in dots.items()]}
+    # who held it: [match, round, player, agent], and at a round's start whether it was saved from the round before
+    found["held"] = sorted({(by_game[r["game_id"]], int(r["round"]), r["player"], r["agent"], *([str(r["saved"]) == "True"] if starts else [])) for r in rows})
+    for a in found["areas"] if rows and "victim_x" in rows[0] else []:  # each kill: from, to, the room the victim was in, cm moved, seconds, view
+        a["shots"] = []
+        for r in rows:
+            if r["x"] and r["victim_x"] and spot(r) == a["name"]:
+                ends = [(float(r[f"{who}x"]), float(r[f"{who}y"])) for who in ("", "victim_")]
+                start, end, moved = clear_shot(map_name, *ends)
+                a["shots"].append([*start, *end, area_on(map_name, *ends[1]), moved, round(float(r["seconds"])), shot_view(map_name, tuple(start), tuple(end))])
+    return found
+
+
 def operator_views(map_name, matches, starts, kills, only=None):
     """`starts` and `kills` are one team's rows on the map, as operator_profile.load() returns them."""
     by_game = {m["game"]: i for i, m in enumerate(matches)}  # an abandoned map can be played again in the same series
     starts, kills = ([r | {"series": r["game_id"]} for r in found if only is None or (r["game_id"], r["round"]) in only] for found in (starts, kills))
 
-    def operator_group(rows):
-        areas = {p: [(by_game[g], n) for g, _, n in r] for p, r in rounds_by(rows, spot).items()}
-        # rounded to 50 cm, so the page holds no exact positions
-        dots = {}
-        for r in rows:
-            if r["x"]:
-                dots.setdefault((round(float(r["x"]) / 50) * 50, round(float(r["y"]) / 50) * 50), []).append(spot(r))
-        starts = rows and "victim_x" not in rows[0]
-        found = group(len({(r["game_id"], r["round"]) for r in rows}), areas) | {
-            "dots": [[*p, len(rooms), *([start_view(map_name, p, max(rooms, key=rooms.count))] if starts else [])] for p, rooms in dots.items()]}
-        # who held it: [match, round, player, agent], and at a round's start whether it was saved from the round before
-        found["held"] = sorted({(by_game[r["game_id"]], int(r["round"]), r["player"], r["agent"], *([str(r["saved"]) == "True"] if starts else [])) for r in rows})
-        for a in found["areas"] if rows and "victim_x" in rows[0] else []:  # each kill: from, to, the room the victim was in, cm moved, seconds, view
-            a["shots"] = []
-            for r in rows:
-                if r["x"] and r["victim_x"] and spot(r) == a["name"]:
-                    ends = [(float(r[f"{who}x"]), float(r[f"{who}y"])) for who in ("", "victim_")]
-                    start, end, moved = clear_shot(map_name, *ends)
-                    a["shots"].append([*start, *end, area_on(map_name, *ends[1]), moved, round(float(r["seconds"])), shot_view(map_name, tuple(start), tuple(end))])
-        return found
+    operator_group = partial(gun_group, map_name, by_game)
 
     def players(rows):
         """The main holder comes first, so the page opens on them."""
@@ -540,13 +563,15 @@ def own(name, split, defence):
     plan, matches = PLANS[name], match_list(name)
     killjoy = load_killjoy(name) if name in KILLJOY_MAPS else None
     cypher = part(load_pros(name, "cypher"), FLYQUEST_RED, matches) if name in CYPHER_MAPS else None
+    chamber = part(load_pros(name, "chamber"), FLYQUEST_RED, matches) if name in CHAMBER_MAPS else None
     starts, kills = ([r for r in load_operator(kind, "defender") if r["map"] == name] for kind in ("operators", "operator_kills"))
     kills = [k for k in kills if k["after_round"] == "False"]
     tracks = {(s["game_id"], str(s["round"]), s["player_id"]): {k: s.get(k) for k in ("until", "track")} for series in {m["series"] for m in matches}
               for s in json.loads((WEAPONS / f"{series}.json").read_text(encoding="utf-8"))["starts"] if s["weapon"] == "operator"}
     starts = [r | tracks.get((r["game_id"], r["round"], r["player_id"]), {}) for r in starts]
     views = lambda kept: ((gadget_views("killjoy", name, matches, killjoy, kept) if killjoy else {})
-                          | (gadget_views("cypher", name, matches, cypher, kept) if cypher else {}) | operator_views(name, matches, starts, kills, kept))
+                          | (gadget_views("cypher", name, matches, cypher, kept) if cypher else {})
+                          | (gadget_views("chamber", name, matches, chamber, kept) if chamber else {}) | operator_views(name, matches, starts, kills, kept))
     return {
         "defence": sum(r["map"] == name for r in load_operator("rounds", "defender")),
         **{kind: {"defence": defence[kind][name], "views": views(split[kind])} for kind in BUYS},
@@ -609,6 +634,14 @@ def check(data, defence):
     cypher = {v: data["maps"]["fracture"]["views"][v] for v in ("cypherSetup", "wire", "trapwire", "spycam", "cage")}
     assert all(people[p][ANY_TIME]["total"] == 12 for people in cypher.values() for p in (EVERYONE, "melya"))
     assert sum(areas(cypher["cypherSetup"][EVERYONE][ANY_TIME]).values()) == 12  # every round has one setup
+    ults = Counter()
+    for name, defended in (("breeze", 24), ("fracture", 12)):
+        chamber = {v: data["maps"][name]["views"][v][EVERYONE][ANY_TIME] for v in ("trip", "tripPlaced", "ultStart", "ult")}
+        assert chamber["trip"]["total"] == len(chamber["trip"]["every"]) == chamber["tripPlaced"]["total"] == chamber["ult"]["of"] == defended
+        ults["used"] += chamber["ultStart"]["total"]
+        ults["rounds"] += chamber["ult"]["total"]
+        ults["kills"] += sum(len(a["shots"]) for a in chamber["ult"]["areas"])
+    assert (ults["used"], ults["rounds"], ults["kills"]) == (4, 3, 4)
     haven, split = data["maps"]["haven"], data["maps"]["split"]
     assert (haven["defence"], split["defence"]) == (100, 90)
     # most checks read the finding for any time

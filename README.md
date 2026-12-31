@@ -1,6 +1,6 @@
 # Trapline
 
-Trapline shows VALORANT coaches where an opponent sets up on defence: where Killjoy's and Cypher's gadgets go, where the Operator is held, and which rounds prove it. Built for Cloud9 x JetBrains: Sky's The Limit 2026, Category 1.
+Trapline shows VALORANT coaches where an opponent sets up on defence: where Killjoy's, Cypher's and Chamber's gadgets go, where the Operator is held, and which rounds prove it. Built for Cloud9 x JetBrains: Sky's The Limit 2026, Category 1.
 
 ## How to read it
 
@@ -31,6 +31,14 @@ Damage is not used to find the spot. It is used to check the view afterwards.
 
 **What goes together** is counted round by round. A whole setup is the turret, alarmbot or wires that stood in the same round, never separate heatmaps laid over each other.
 
+**Chamber's Trademark** is estimated like the alarmbot: the aim is followed up to 13 metres. No source lists that reach, so it is read from the data, where 96% of 2,243 aims end within it. The Trademark does no damage, so nothing in the data can test the spot, and the page says so.
+
+**Chamber's anchor** is never recorded when it is put down. The teleport is, and where Chamber lands is where the anchor was. So the page shows the first teleport after the barriers drop, known in 1,988 of 4,375 rounds.
+
+**Chamber's ult** has no record of when it is drawn. A round counts as used when Chamber's ult points fell in it, or when the ult hurt someone before the round was won: 441 of 4,375 rounds. The page shows where Chamber stood as the barriers dropped in those rounds, and where a player there likely looks. That view is learned from pro Operator kills: of 60 early ult kills it had an answer for, 49 went within 25 degrees of it. In a sample, the points fell in all 60 rounds with a recorded ult hit where they could be read. They cannot be read across a change of sides or after the last round, and an ult drawn after the round was won counts too.
+
+**Chamber's ult kills** come without a weapon in the data. The damage at the same moment names the ult, but Headhunter, Chamber's pistol, gets the same name, so hits at the moment of a Headhunter shot are left out. That leaves 355 kills in 238 rounds, never added to the Operator's numbers.
+
 **Buys** are read from the defending team's gear value when the barriers drop: pistol (rounds 1 and 13), full buy (20,000 or more) and low buy (anything less).
 
 ## Layout
@@ -49,6 +57,7 @@ You need Python 3.14 or newer, Node.js, and the hackathon's match data in a fold
 python analysis/parse_match.py all
 python analysis/pros.py
 python analysis/pros.py cypher
+python analysis/pros.py chamber
 python analysis/weapons.py
 python analysis/heights.py
 python analysis/export_web.py

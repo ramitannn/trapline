@@ -14,7 +14,8 @@ from callouts import PLANS, area
 from heights import crossing, tall_boxes, under_floors
 
 CONE = 100  # degrees a turret can see, since patch 8.0
-SIGHT = 5000  # cm. No limit is published; 95% of the turret hits in FlyQuest Red's matches are within 49 m
+SIGHT = 5000  # cm, for a turret. No limit is published; 95% of the turret hits in FlyQuest Red's matches are within 49 m
+PLAYER_SIGHT = 20000  # cm, longer than any map, so only walls and boxes stop a player's view
 
 # (map, room of the turret): the number of the barrier it watches, where the nearest one is wrong
 WATCHED = {
@@ -108,8 +109,8 @@ def rivals(map_name, at):
     return list(dict.fromkeys(area(map_name, *past(m)) for m in seen))
 
 
-def view(map_name, at, middle, cone=CONE, shot=None):
-    """Return the floor in view from a spot, a turret's unless `cone` says otherwise, as a polygon. Walls and tall boxes block it.
+def view(map_name, at, middle, cone=CONE, shot=None, limit=SIGHT):
+    """Return the floor in view from a spot, a turret's unless `cone` and `limit` say otherwise, as a polygon. Walls and tall boxes block it.
     A box that a real `shot` from there went past does not."""
     plan = PLANS[map_name]
     walls = [(a, b) for loop in solid(plan) for a, b in zip(loop, loop[1:] + loop[:1])]
@@ -136,7 +137,7 @@ def view(map_name, at, middle, cone=CONE, shot=None):
                         far = along
             return far
 
-        far = meets(walls, SIGHT)
+        far = meets(walls, limit)
         for line, reach in ways_in:
             into = meets([line], far)
             if into < far:
@@ -174,6 +175,7 @@ def check():
     seen = view("haven", garage, facing("haven", garage))
     assert 0 < facing("haven", garage) < 90
     assert seen[0] == garage and all(math.dist(garage, p) <= SIGHT + 1 for p in seen)
+    assert max(math.dist((-3350, -9400), p) for p in view("haven", (-3350, -9400), 60, 50, limit=PLAYER_SIGHT)) < PLAYER_SIGHT  # a wall ends every ray
     assert places("haven", seen)[0] == "C Garage" and "C Site" not in places("haven", seen)  # not through the wall
 
     assert abs(facing("icebox", (3100, -3000)) - 90) < 30  # right behind the barrier it looks out, not along it

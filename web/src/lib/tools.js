@@ -45,6 +45,25 @@ export const TOOLS = [
   { id: "spycam", name: "Spycam", agent: "Cypher", modes: [{ view: "spycam", name: "Where they stood" }] },
   { id: "cage", name: "Cyber Cage", agent: "Cypher", modes: [{ view: "cage", name: "Where they stood" }] },
   {
+    id: "trip",
+    name: "Trademark",
+    agent: "Chamber",
+    modes: [
+      { view: "tripPlaced", name: "Where it sits", estimated: true },
+      { view: "trip", name: "Where they stood" },
+    ],
+  },
+  { id: "anchor", name: "Rendezvous", agent: "Chamber", modes: [{ view: "anchor", name: "Where the anchor was" }] },
+  {
+    id: "ult",
+    name: "Tour De Force",
+    agent: "Chamber",
+    modes: [
+      { view: "ultStart", name: "At round start" },
+      { view: "ult", name: "When they get a kill" },
+    ],
+  },
+  {
     id: "operator",
     name: "Operator",
     weapon: true,
@@ -68,13 +87,19 @@ export const ANY_TIME = "Any time";
 export const TIMES = { [ANY_TIME]: "Any time", "0-20s": "0 to 20s", "20-40s": "20 to 40s", "40-60s": "40 to 60s", "60s+": "After 60s" };
 
 // A whole setup is read by its rooms and has no heat.
+export const SETUP_OF = { Killjoy: "setup", Cypher: "cypherSetup" }; // Chamber has none
 export const isSetup = (view) => view === "setup" || view === "cypherSetup";
+// Kills with a gun: dots with a line to each victim. Chamber's ult is its own view, so it never adds to the Operator's numbers.
+export const isKills = (view) => view === "kills" || view === "ult";
+// Where a player stood as the barriers dropped: numbered circles.
+export const isStarts = (view) => view === "start" || view === "ultStart";
 export const agentOf = (view) => TOOLS.find((t) => t.modes.some((m) => m.view === view))?.agent;
 
 // The utility a map label names. A weapon has none.
 export const utilityOf = (view) => TOOLS.find((t) => t.agent && t.modes.some((m) => m.view === view))?.name;
 
-export const toolsOn = (views) => TOOLS.filter((t) => t.modes.some((m) => views[m.view]));
+// Only what there is something to show for: a team can use the ult and never kill with it.
+export const toolsOn = (views) => TOOLS.map((t) => ({ ...t, modes: t.modes.filter((m) => views[m.view]) })).filter((t) => t.modes.length);
 
 // Turn what was asked for into something this map has. A player or time that does not exist here falls back
 // to the first one, so switching map or tool never leaves the page empty.

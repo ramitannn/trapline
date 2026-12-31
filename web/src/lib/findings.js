@@ -1,9 +1,9 @@
 // Turns one finding into plain English. Rounds are counted, never casts, and small samples are called weak.
-import { EVERYONE, agentOf, isSetup } from "./tools.js";
+import { EVERYONE, agentOf, isKills, isSetup } from "./tools.js";
 
 export const WEAK = 10;
 
-const PLACES = { turret: "the turret", alarmbot: "the alarmbot", nanoswarm: "a nanoswarm", trapwire: "a trapwire", spycam: "the spycam", cage: "a cyber cage" };
+const PLACES = { turret: "the turret", alarmbot: "the alarmbot", nanoswarm: "a nanoswarm", trapwire: "a trapwire", spycam: "the spycam", cage: "a cyber cage", trip: "the Trademark" };
 
 export const distinct = (rounds) => new Set(rounds.map(String)).size;
 export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -30,18 +30,22 @@ export function lead(found) {
 export function headline(view, player, found) {
   const team = player === EVERYONE;
   const { best, places } = lead(found);
-  if (!best && view !== "kills") return "No rounds with this gadget here.";
-  if (!best) return `No Operator kills by ${team ? "anyone" : player} in this time.`;
+  if (!best && !isKills(view)) return "No rounds with this gadget here.";
+  if (!best) return `No ${view === "ult" ? "ult" : "Operator"} kills by ${team ? "anyone" : player} in this time.`;
   if (places.length > 2) return `No favourite spot: ${plural(best, "round")} each from ${places.length} places.`;
   const at = places.join(" and ");
   if (best < WEAK) return `No clear favourite yet: ${at} ${places.length > 1 ? "lead" : "leads"} with ${best}${places.length > 1 ? " each" : ""} of ${plural(found.total, "round")}.`;
   if (view === "start") return `${team ? "The Operator" : player} starts most often at ${at}.`;
   if (view === "kills") return `${team ? "Operator kills" : `${player}'s Operator kills`} come most from ${at}.`;
   const who = team ? agentOf(view) : player;
+  if (view === "ultStart") return `In rounds where the ult is used, ${who} starts most often at ${at}.`;
+  if (view === "ult") return `${who}'s ult kills come most from ${at}.`;
+  if (view === "anchor") return `When ${who} teleports, the anchor is most often in ${at}.`;
   if (isSetup(view)) return `${who}'s most common ${places.length > 1 ? "setups" : "setup"}: ${at}.`;
   const often = best * 2 > found.total ? "most of the time" : "most often";
   if (view === "placed") return `${who}'s turret is in ${at} ${often}.`;
   if (view === "alarmbotPlaced") return `${who}'s alarmbot is in ${at} ${often}.`;
+  if (view === "tripPlaced") return `${who}'s Trademark is in ${at} ${often}.`;
   if (view === "wire") return `${who}'s trapwire is most often in ${at}.`;
   if (view === "landing") return `${who}'s nanoswarm lands in ${at} ${often}.`;
   return `${who} places ${PLACES[view]} most often from ${at}.`;
@@ -122,6 +126,9 @@ export function context(view, player, found, map) {
   if (!found.areas.length) return "Choose another time or player.";
   if (view === "start") return `${who} an Operator at the start of ${found.total} of ${map.defence} ${map.only ? `${map.only} defence` : "defence"} rounds here. ${holders(found.held)}${found.held ? ` Saved from the round before in ${found.held.filter((h) => h[4]).length} of ${found.held.length}.` : ""}`.trim();
   if (view === "kills") return `${plural(killsIn(found), "kill")} in ${plural(found.total, "round")}. One round can hold more than one kill. ${holders(found.held)}`.trim();
+  if (view === "ultStart") return `The ult was used in ${found.total} of ${plural(found.of, "round")} with Chamber on defence. This is where Chamber stood as the barriers dropped in those rounds, not where the ult was drawn.`;
+  if (view === "ult") return `${plural(killsIn(found), "kill")} in ${plural(found.total, "round")}, out of ${found.of} with Chamber on defence. One round can hold more than one kill. These are not in the Operator's numbers.`;
+  if (view === "anchor") return `The data shows the anchor only when Chamber teleports to it. That was the first use after the barriers dropped in ${found.total} of ${plural(found.of, "round")} with Chamber. In the others its place is not known.`;
   if (view === "cypherSetup") return `Set up before the round starts. ${LATER} Rooms are where the player stood.`;
   if (view === "setup") return `Set up before the round starts. ${LATER} Nanoswarm spots are estimated.`;
   const lines = ["Set up before the round starts."];
@@ -182,7 +189,7 @@ export function evidence(view, group, matches, held = []) {
     match: m,
     rounds: [...rounds].map(([number, times]) => ({
       number,
-      note: [who.get(`${m},${number}`)?.join(" and "), extra.get(`${m},${number}`)?.join(" and "), view === "kills" && times > 1 && `${times} kills`].filter(Boolean).join(", "),
+      note: [who.get(`${m},${number}`)?.join(" and "), extra.get(`${m},${number}`)?.join(" and "), isKills(view) && times > 1 && `${times} kills`].filter(Boolean).join(", "),
     })),
   }));
 }
