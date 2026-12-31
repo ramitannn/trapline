@@ -88,12 +88,18 @@ def turned(map_name, row, *pairs):
 
 
 def area(map_name, x, y):
-    """Return the place name of a turned position, the nearest one off the floor, or "" for a map without callouts."""
-    for name, loops in ROOMS.get(map_name, {}).items():
+    """Return the place name of a turned position, the room with the nearest edge off the floor, or "" for a map without callouts."""
+    rooms = ROOMS.get(map_name, {})
+    for name, loops in rooms.items():
         if inside(loops, x, y):
             return name
-    points = [(name, p) for name, spots in CALLOUTS.get(map_name, {}).items() for p in spots]
-    return min(points, key=lambda n: (n[1][0] - x) ** 2 + (n[1][1] - y) ** 2)[0] if points else ""
+
+    def far(ends):
+        (x0, y0), (x1, y1) = ends
+        t = max(0, min(1, ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / (math.dist(*ends) ** 2 or 1)))
+        return math.dist((x, y), (x0 + t * (x1 - x0), y0 + t * (y1 - y0)))
+
+    return min(rooms, key=lambda name: min(far(e) for loop in rooms[name] for e in zip(loop, loop[1:] + loop[:1])), default="")
 
 
 def check():

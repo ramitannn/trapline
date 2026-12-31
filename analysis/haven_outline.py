@@ -124,6 +124,11 @@ WALLS = [
     [(115, -7375), (-120, -7260)],
 ]
 
+# Low floor with a higher one over it, traced from where players were recorded at both heights.
+TUNNELS = [
+    [(6330, -11050), (6800, -11050), (6800, -10660), (6980, -10660), (6980, -10230), (6330, -10230)],  # A Tower
+]
+
 # Edges between two floor heights, as lines. A player can see and drop over them.
 LEDGES = [
     [(7000, -10230), (6230, -10230)],

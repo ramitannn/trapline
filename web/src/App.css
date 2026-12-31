@@ -9,9 +9,57 @@
   grid-template-columns: minmax(0, 1fr);
   margin-top: 1.25rem;
 }
+/* A list that stays folded behind its heading */
+.fold > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.75rem;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+.fold > summary small {
+  grid-row: 2;
+  font-size: 0.875rem;
+  color: var(--soft);
+}
+.fold > summary::after {
+  content: "";
+  grid-area: 1 / 2 / 3 / 3;
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  border: solid var(--blue);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.fold[open] > summary::after {
+  transform: rotate(225deg);
+}
+.fold > summary:hover h2 {
+  color: var(--blue);
+}
+.places.fold {
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.rounds {
+  display: grid;
+  gap: 1.25rem;
+  align-content: start;
+  min-width: 0;
+}
+.tabs {
+  display: none; /* only a wide screen has them: elsewhere the panels follow each other */
+}
 @media (min-width: 900px) {
   .board {
-    grid-template: "filters filters" auto "summary map" auto "places map" auto "evidence map" 1fr / minmax(0, 25rem) minmax(0, 1fr);
+    grid-template: "filters filters" auto "summary map" auto "counters map" auto "rounds map" 1fr / minmax(0, 25rem) minmax(0, 1fr);
   }
   .filters {
     grid-area: filters;
@@ -25,43 +73,79 @@
     top: 1rem;
     align-self: start;
   }
-  .places {
-    grid-area: places;
+  .counters {
+    grid-area: counters;
   }
-  .evidence {
-    grid-area: evidence;
-    align-self: start;
+  .rounds {
+    grid-area: rounds;
+  }
+  .board:not(:has(.counters)) .rounds {
+    margin-top: -1.25rem; /* no ideas here, so their row leaves no gap */
   }
 }
-/* Wide screens get a workspace: the question on the left, the map in the middle, the proof on the right. */
+/* Wide screens get a workspace that fits one screen: the question on the left, the map in the middle, and on the right the answer, the ideas or the rounds. */
 @media (min-width: 1200px) {
   .filters {
-    padding: 1rem 1.125rem;
+    padding: 0.625rem 1.125rem;
     border: 1px solid var(--line);
     border-radius: var(--r);
   }
   .board {
     gap: 1rem;
-    grid-template: "filters map summary" auto "filters map places" auto "filters map evidence" 1fr / 15rem minmax(0, 1fr) 23rem;
+    grid-template: "filters map tabs" auto "filters map panel" minmax(0, 1fr) / 15rem minmax(0, 1fr) 23rem;
+    height: max(36rem, calc(100vh - 10.5rem)); /* less the header and the line of notes */
     margin-top: 1rem;
   }
+  .page {
+    padding-bottom: 0.5rem;
+  }
+  .tabs {
+    display: flex;
+    grid-area: tabs;
+    gap: 0.5rem;
+  }
+  .tabs button {
+    flex: 1;
+    min-height: 44px;
+    border: 1px solid var(--control);
+    border-radius: var(--tile);
+    background: var(--page);
+    font-weight: 600;
+  }
+  .tabs button:hover {
+    background: var(--hover);
+  }
+  .tabs button[aria-pressed="true"] {
+    border-color: var(--blue);
+    background: var(--blue);
+    color: var(--page);
+  }
+  .summary,
+  .counters,
+  .rounds {
+    grid-area: panel;
+    align-self: start;
+    max-height: 100%;
+    overflow-y: auto; /* a long list moves inside the panel, so the map stays */
+  }
+  .board:not(:has(.counters)) .rounds {
+    margin-top: 0;
+  }
+  .board[data-tab="answer"] > :is(.counters, .rounds),
+  .board[data-tab="ideas"] > :is(.summary, .rounds),
+  .board[data-tab="rounds"] > :is(.summary, .counters) {
+    display: none;
+  }
   .filters {
-    position: sticky;
-    top: 1rem;
     z-index: 1; /* its menus open over the map */
     align-self: start;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: 0.625rem; /* the longest list, two agents of the pros, must fit beside the map */
   }
   .kind {
     flex: none;
-    flex-direction: column;
-    gap: 0.875rem;
   }
-  .kind > * {
-    flex-basis: auto;
-  }
-  .filters .choice > div {
+  .filters .choice:not(.menu) > div {
     display: grid;
   }
   .filters .choice button {
@@ -69,33 +153,44 @@
     padding-inline: 0.625rem;
     border-radius: var(--tile);
   }
-  /* one bordered list per question, a row for each answer */
-  .kind .choice > div {
-    gap: 0;
-    overflow: hidden;
-    border: 1px solid var(--line);
-    border-radius: var(--tile);
-  }
-  .kind .choice button {
-    padding-inline: 0.75rem;
-    border: 0;
-    border-radius: 0;
-    text-align: left;
-    outline-offset: -4px; /* the list would cut a ring drawn outside the row */
-  }
-  .kind .choice button + button {
-    border-top: 1px solid var(--line);
-  }
-  .kind .choice button[aria-pressed="true"]:focus-visible {
-    outline-color: #fff;
-  }
-  .filters .with-icons button {
-    gap: 0.625rem;
+  /* Agents and Weapons side by side */
+  .filters > .choice:not(.menu) > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .filters .menu button {
     text-align: left;
   }
-  .map svg {
-    max-height: max(480px, calc(100vh - 13rem));
+  /* the menus below the list open upwards, as the panel can reach the bottom of a laptop screen */
+  .kind ~ .menu .pop {
+    top: auto;
+    bottom: calc(44px + 0.375rem);
+  }
+  .map {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+  .canvas {
+    flex: 1;
+    min-height: 0;
+  }
+  .canvas > svg {
+    display: block;
+    height: 100%;
+    max-height: none;
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin-top: 0.5rem;
+  }
+  .key i {
+    flex-basis: auto;
+  }
+  .key li {
+    gap: 0.5rem;
   }
 }

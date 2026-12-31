@@ -1,5 +1,5 @@
 // Counter cards: a habit from the data and one idea against it. The rounds are counted from the finding,
-// so they follow the full buys switch. The ideas are judgement, not data: have a VALORANT player check every one.
+// so they follow the Rounds menu. The ideas are judgement, not data: have a VALORANT player check every one.
 import { WEAK, distinct } from "./findings.js";
 import { ANY_TIME, EVERYONE } from "./tools.js";
 

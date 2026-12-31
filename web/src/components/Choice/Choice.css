@@ -3,7 +3,7 @@
   font-size: 0.875rem;
   color: var(--soft);
 }
-.choice > div {
+.choice:not(.menu) > div {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -17,12 +17,12 @@
   color: var(--ink);
   font-weight: 600;
 }
-.with-icons button {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
+.choice button:disabled {
+  border-color: var(--line);
+  color: var(--soft);
+  cursor: not-allowed;
 }
-.choice button:hover {
+.choice button:not(:disabled):hover {
   background-color: var(--hover);
 }
 .choice button[aria-pressed="true"] {

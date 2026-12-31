@@ -1,35 +1,54 @@
 .counters {
-  margin-top: 2rem;
-}
-.counters ul {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  margin-top: 1rem;
-  list-style: none;
-}
-.counters li {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 1rem 1.125rem;
-  background: var(--ground);
+  padding: 1rem 1.125rem 0.5rem;
+  border: 1px solid var(--line);
   border-radius: var(--r);
 }
+.counters h2 {
+  margin-bottom: 0.25rem;
+}
+.counters summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+.counters summary::-webkit-details-marker {
+  display: none;
+}
+.counters summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border: solid var(--blue);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.counters details[open] > summary::after {
+  transform: rotate(225deg);
+}
 .counters h3 {
-  font-size: 1.0625rem;
+  font: 600 0.9375rem/1.35 var(--font);
+}
+.counters summary:hover h3 {
+  color: var(--blue);
+}
+.counters details p {
+  margin-bottom: 0.5rem;
+  font-size: 0.9375rem;
 }
 .counters button {
   min-height: 44px;
-  margin-top: auto;
-  padding: 0 1rem;
-  align-self: flex-start;
-  border: 1px solid var(--control);
-  border-radius: var(--pill);
-  background: var(--page);
+  margin: -0.75rem 0; /* tall enough to tap without pushing the lines apart */
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
   color: var(--blue);
+  font: inherit;
   font-weight: 600;
-}
-.counters button:hover {
-  background: var(--hover);
+  text-decoration: underline;
 }

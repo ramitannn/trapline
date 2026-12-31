@@ -1,6 +1,6 @@
 # Trapline
 
-Trapline shows VALORANT coaches where an opponent sets up on defence: where Killjoy's gadgets go, where the Operator is held, and which rounds prove it. Built for Cloud9 x JetBrains: Sky's The Limit 2026, Category 1.
+Trapline shows VALORANT coaches where an opponent sets up on defence: where Killjoy's and Cypher's gadgets go, where the Operator is held, and which rounds prove it. Built for Cloud9 x JetBrains: Sky's The Limit 2026, Category 1.
 
 ## How to read it
 
@@ -11,7 +11,27 @@ Every finding has the same four parts, in the same order:
 3. **The places**, most rounds first.
 4. **The rounds to watch**, by match, so you can open the right video.
 
-Choose the map and the team (FlyQuest Red, or every pro team that defended there with Killjoy), then what, which moment, who and when. All 13 maps have a floor plan; Sunset and Summit have no rounds to show yet.
+Choose the map, the team (FlyQuest Red, any other pro team, or all of them together) and the rounds (all, pistols, low buys or full buys), then what, which moment, who and when. All 13 maps have a floor plan and rounds to show.
+
+Pearl and Abyss matches on the maps from before patch 11.08 (14 October 2025) are left out: that patch [changed B Site on both](https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/), so old rounds are of a different map. Three Abyss games were played on the old map after that date and are left out too.
+
+## How a turret spot is estimated
+
+The match data records where a player stood and which way they aimed when they placed a gadget, never where it ended up. So the spot is worked out by following the aim:
+
+1. Start at the player's recorded position, 1.7 metres above their feet.
+2. Follow the recorded aim until it meets the floor, a wall, a barrier or the turret's reach of 4.5 metres. Floor heights come from where players stood in every pro match on that map.
+3. If the player aimed up, the turret goes on the box in that line. With no box within reach, the round is left out.
+
+Damage is not used to find the spot. It is used to check the view afterwards.
+
+**How far off it is.** 11 turrets in one match were compared with the broadcast's minimap. Half were within 0.2 metres, 10 were within 0.4 and the worst was 1.1. The aim height was tuned on almost the same turrets, and one match is a small test, so expect somewhat larger errors elsewhere.
+
+**Which way it faces** is a prediction: the nearest barrier in sight. Of 384 defence turrets that hurt someone, on Haven, Pearl, Ascent and Lotus, 338 had their first target inside the predicted view. The rule was chosen on many of the same turrets, so this is not an independent test. Two rooms on Fracture are set by hand: B Generator follows its 4 recorded hits, and A Site is a judgement with no recorded hit to test it.
+
+**What goes together** is counted round by round. A whole setup is the turret, alarmbot or wires that stood in the same round, never separate heatmaps laid over each other.
+
+**Buys** are read from the defending team's gear value when the barriers drop: pistol (rounds 1 and 13), full buy (20,000 or more) and low buy (anything less).
 
 ## Layout
 
@@ -28,7 +48,11 @@ You need Python 3.14 or newer, Node.js, and the hackathon's match data in a fold
 ```powershell
 python analysis/parse_match.py all
 python analysis/pros.py
+python analysis/pros.py cypher
+python analysis/weapons.py
+python analysis/heights.py
 python analysis/export_web.py
+python analysis/replay.py
 npm install --prefix web
 npm run dev --prefix web
 ```

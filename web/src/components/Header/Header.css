@@ -35,14 +35,44 @@
   gap: 0 2.5rem;
 }
 .bar .choice > p {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--soft);
+}
+/* the answer fades into the name of its menu when pointed at, tabbed to or opened; narrow screens show both, as touch has no hover */
+@media (min-width: 900px) {
+  .bar .menu {
+    display: grid;
+    align-items: center;
+  }
+  .bar .menu > p,
+  .bar .menu > button {
+    grid-area: 1 / 1;
+  }
+  .bar .menu > p {
+    z-index: 1;
+    padding-right: 1.25rem; /* the triangle's place */
+    font-size: 1.0625rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--ink);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .bar .menu > p,
+  .bar .menu > button > span {
+    transition: opacity 0.25s;
+  }
+  .bar .menu:has(> button:is(:hover, :focus-visible, [aria-expanded="true"])) > p {
+    opacity: 1;
+  }
+  .bar .menu > button:is(:hover, :focus-visible, [aria-expanded="true"]) > span {
+    opacity: 0;
+  }
 }
 .bar .menu button {
   gap: 0.5rem;
+  min-height: 32px;
   padding: 0;
   border: 0;
   border-radius: 4px;
@@ -73,8 +103,26 @@
   transform: rotate(180deg);
 }
 @media (min-width: 900px) {
-  .bar .menu:last-child ul {
+  .bar .menu:not(:first-child) .pop {
     right: 0;
     left: auto;
+  }
+}
+/* narrow screens: every list opens under the whole bar, so a long one cannot run off the side */
+@media (max-width: 899px) {
+  .bar {
+    position: relative;
+    width: 100%;
+  }
+  .bar .menu {
+    position: static;
+  }
+  .bar .menu .pop {
+    right: 0;
+    min-width: 0;
+    max-width: 24rem;
+  }
+  .bar .menu li {
+    white-space: normal;
   }
 }

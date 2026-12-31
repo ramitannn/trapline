@@ -3,28 +3,43 @@
 The feed does not record a turret's direction. The player's aim is no guide: they can flip the turret, and since patch
 12.04 (3 March 2026) turn it to any angle. So the rule is that it faces the nearest barrier in sight, where attackers
 come from, or the nearest one at all if walls hide them. Tested on the first player that each defence turret hurt, all
-teams on Haven, Pearl, Ascent, Lotus and Fracture: 305 of 342 were inside the predicted cone. Without the part about
-sight it was 285, and with the player's aim it was 74. It failed all 4 on Fracture, where a second barrier was in plain
-sight, so rivals() names both and no direction is shown.
+teams on Haven, Pearl, Ascent and Lotus: 338 of 384 were inside the predicted cone. Without the part about sight it was
+313, and with the player's aim it was 90. Where a second barrier is in plain sight, rivals() names both and no direction
+is shown, unless WATCHED settles it: the rule failed all 4 on Fracture.
 """
 import math
 from functools import cache
 
 from callouts import PLANS, area
+from heights import crossing, tall_boxes, under_floors
 
 CONE = 100  # degrees a turret can see, since patch 8.0
 SIGHT = 5000  # cm. No limit is published; 95% of the turret hits in FlyQuest Red's matches are within 49 m
 
-SETTLED = {"haven"}  # where two barriers are in sight there, 17 of 18 real hits were towards the nearer one
+# (map, room of the turret): the number of the barrier it watches, where the nearest one is wrong
+WATCHED = {
+    ("fracture", "A Site"): 0,  # A Dish, through A Drop. From someone who knows the game: no turret hit is recorded here
+    ("fracture", "B Generator"): 6,  # B Arcade, where all 4 recorded hits went
+}
+# maps, or rooms of one, where real hits show that a turret with two barriers in sight watches the nearer one
+SETTLED = {
+    "haven",  # 17 of 18 hits
+    ("ascent", "B Site"),  # from on top of the wall to Defender Spawn, 11 of 12 players hit were on the way in from B Main, none at the other barriers
+}
 
 
 def bearing(a, b):
     return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
 
 
+def solid(plan):
+    """Return the walls that block a view: the outline, or SIGHT where a map has openings to see through and not to walk through."""
+    return getattr(plan, "SIGHT", plan.OUTLINE)
+
+
 def hidden(map_name, a, b):
     """True if a wall stands between two spots."""
-    for loop in PLANS[map_name].OUTLINE:
+    for loop in solid(PLANS[map_name]):
         for (x0, y0), (x1, y1) in zip(loop, loop[1:] + loop[:1]):
             side = lambda px, py, qx, qy, x, y: (qx - px) * (y - py) - (qy - py) * (x - px) > 0
             if side(*a, *b, x0, y0) != side(*a, *b, x1, y1) and side(x0, y0, x1, y1, *a) != side(x0, y0, x1, y1, *b):
@@ -35,13 +50,19 @@ def hidden(map_name, a, b):
 @cache
 def walls(map_name):
     plan = PLANS[map_name]
-    return [piece for line in [[*loop, loop[0]] for loop in plan.OUTLINE] + plan.WALLS for piece in zip(line, line[1:])]
+    return [piece for line in [[*loop, loop[0]] for loop in solid(plan)] + plan.WALLS for piece in zip(line, line[1:])]
 
 
 def blocked(map_name, a, b):
     """True if a wall, thin ones too, stands between two spots."""
-    side = lambda p, q, r: (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]) > 0
-    return any(side(a, b, p) != side(a, b, q) and side(p, q, a) != side(p, q, b) for p, q in walls(map_name))
+    (ax, ay), (bx, by) = a, b  # written out, as this runs millions of times
+    dx, dy = bx - ax, by - ay
+    for (px, py), (qx, qy) in walls(map_name):
+        if (dx * (py - ay) - dy * (px - ax) > 0) != (dx * (qy - ay) - dy * (qx - ax) > 0):
+            wx, wy = qx - px, qy - py
+            if (wx * (ay - py) - wy * (ax - px) > 0) != (wx * (by - py) - wy * (bx - px) > 0):
+                return True
+    return False
 
 
 @cache
@@ -61,13 +82,22 @@ def clear_shot(map_name, a, b, most=150):
 
 def facing(map_name, at):
     """Return the likely bearing of a defence turret at a spot: towards the middle of the nearest barrier in sight."""
-    middles = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, *_, b in PLANS[map_name].BARRIERS]
-    return bearing(at, min(middles, key=lambda m: (hidden(map_name, at, m), math.dist(m, at))))
+    if (map_name, area(map_name, *at)) in WATCHED:
+        a, *_, b = PLANS[map_name].BARRIERS[WATCHED[map_name, area(map_name, *at)]]
+        return bearing(at, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))
+    middle = lambda ends: ((ends[0][0] + ends[-1][0]) / 2, (ends[0][1] + ends[-1][1]) / 2)
+    barrier = min(PLANS[map_name].BARRIERS, key=lambda b: (hidden(map_name, at, middle(b)), math.dist(middle(b), at)))
+    x, y = middle(barrier)
+    if math.dist((x, y), at) < 500:  # right behind it the middle can be off to the side, so look 3 m past it. Of 23 hits 21 fit, 20 without. Further away this is worse
+        dx, dy = barrier[-1][1] - barrier[0][1], barrier[0][0] - barrier[-1][0]
+        ahead = math.copysign(300 / math.hypot(dx, dy), (x - at[0]) * dx + (y - at[1]) * dy)
+        x, y = x + dx * ahead, y + dy * ahead
+    return bearing(at, (x, y))
 
 
 def rivals(map_name, at):
     """Return the rooms a turret could watch if two barriers in plain sight do not fit in one view, else nothing."""
-    if map_name in SETTLED:
+    if not {map_name, (map_name, area(map_name, *at))}.isdisjoint(SETTLED | WATCHED.keys()):
         return []
     middles = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, *_, b in PLANS[map_name].BARRIERS]
     seen = sorted((m for m in middles if not hidden(map_name, at, m)), key=lambda m: math.dist(m, at))
@@ -78,29 +108,51 @@ def rivals(map_name, at):
     return list(dict.fromkeys(area(map_name, *past(m)) for m in seen))
 
 
-def view(map_name, at, middle):
-    """Return the floor a turret can see, as a polygon. Walls block it. Boxes do not, as their heights are not known."""
+def view(map_name, at, middle, cone=CONE, shot=None):
+    """Return the floor in view from a spot, a turret's unless `cone` says otherwise, as a polygon. Walls and tall boxes block it.
+    A box that a real `shot` from there went past does not."""
     plan = PLANS[map_name]
-    walls = [(a, b) for loop in plan.OUTLINE for a, b in zip(loop, loop[1:] + loop[:1])]
+    walls = [(a, b) for loop in solid(plan) for a, b in zip(loop, loop[1:] + loop[:1])]
     walls += [piece for line in plan.WALLS for piece in zip(line, line[1:])]
+    walls += [side for box in tall_boxes(map_name, tuple(at)) if not (shot and crossing(box, at, shot)) for side in zip(box, box[1:] + box[:1])]
+    ways_in, ends = under_floors(map_name, tuple(at)), [piece for line, _ in getattr(plan, "UNDER", []) for piece in zip(line, line[1:])]
     # a ray each degree, and one on both sides of every corner, so the edges are sharp
-    turns = {float(t) for t in range(-CONE // 2, CONE // 2 + 1)}
-    for corner in {p for wall in walls for p in wall}:
+    turns = {float(t) for t in range(-cone // 2, cone // 2 + 1)}
+    for corner in {p for wall in walls + [line for line, _ in ways_in] for p in wall}:
         turn = (bearing(at, corner) - middle + 180) % 360 - 180
-        turns |= {t for t in (turn - .01, turn + .01) if abs(t) <= CONE / 2}
-    points = [at]
+        turns |= {t for t in (turn - .01, turn + .01) if abs(t) <= cone / 2}
+    rays = []
     for turn in sorted(turns):
         dx, dy = (f(math.radians(middle + turn)) for f in (math.cos, math.sin))
-        far = SIGHT
-        for (x0, y0), (x1, y1) in walls:
-            wx, wy = x1 - x0, y1 - y0
-            cross = dx * wy - dy * wx
-            if cross:
-                along = ((x0 - at[0]) * wy - (y0 - at[1]) * wx) / cross
-                if 0 < along < far and 0 <= ((x0 - at[0]) * dy - (y0 - at[1]) * dx) / cross <= 1:
-                    far = along
-        points.append((round(at[0] + dx * far), round(at[1] + dy * far)))
-    return points
+
+        def meets(lines, far, past=0):
+            """Return how far along the ray the first of these lines is, or `far`."""
+            for (x0, y0), (x1, y1) in lines:
+                wx, wy = x1 - x0, y1 - y0
+                cross = dx * wy - dy * wx
+                if cross:
+                    along = ((x0 - at[0]) * wy - (y0 - at[1]) * wx) / cross
+                    if past < along < far and 0 <= ((x0 - at[0]) * dy - (y0 - at[1]) * dx) / cross <= 1:
+                        far = along
+            return far
+
+        far = meets(walls, SIGHT)
+        for line, reach in ways_in:
+            into = meets([line], far)
+            if into < far:
+                # coming along the floor above, the way out below is hidden. From outside, the stairs up to that floor are
+                far = into if meets(ends, into) < into else meets(ends, min(far, into * max(reach, 1)), into)
+        rays.append([turn, far])
+    # a gap under 1 degree wide is where two drawn walls do not quite meet, not something to see through
+    for i in range(1, len(rays) - 1):
+        for j in range(i, len(rays) - 1):
+            if rays[j][0] - rays[i][0] >= 1:
+                break
+            edge = max(rays[i - 1][1], rays[j + 1][1])
+            if min(far for _, far in rays[i:j + 1]) > edge * 1.05:
+                for ray in rays[i:j + 1]:
+                    ray[1] = edge
+    return [at] + [(round(at[0] + math.cos(math.radians(middle + t)) * far), round(at[1] + math.sin(math.radians(middle + t)) * far)) for t, far in rays]
 
 
 def places(map_name, polygon, step=50):
@@ -124,9 +176,16 @@ def check():
     assert seen[0] == garage and all(math.dist(garage, p) <= SIGHT + 1 for p in seen)
     assert places("haven", seen)[0] == "C Garage" and "C Site" not in places("haven", seen)  # not through the wall
 
-    assert not rivals("haven", garage) and set(rivals("fracture", (3000, -7700))) == {"A Rope", "A Dish"}
+    assert abs(facing("icebox", (3100, -3000)) - 90) < 30  # right behind the barrier it looks out, not along it
+    assert not rivals("haven", garage) and not rivals("fracture", (3000, -7700))
+    drop = places("fracture", view("fracture", (3050, -7700), facing("fracture", (3050, -7700))))
+    assert "A Drop" in drop and "A Rope" not in drop
     under = view("fracture", (-5600, -8800), facing("fracture", (-5600, -8800)))
     assert "B Tunnel" not in places("fracture", under)  # it runs below the floor of B Canteen
+
+    tube = (2300, -2100)  # Icebox: Mid Blue shows through the window in the right wall, and the wall beside it is solid
+    assert not blocked("icebox", tube, (3000, -2100)) and blocked("icebox", tube, (3000, -2700))
+    assert "B Site" in places("icebox", view("icebox", (-335, -4300), 90))  # under B Hall
 
     # a real shot shape on Haven: into C Cubby past the corner of C Long, one metre short of a clear path
     p, q, moved = clear_shot("haven", (-3530, -9370), (-2070, -6410))

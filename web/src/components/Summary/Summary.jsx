@@ -1,9 +1,13 @@
-import { context, facts, headline } from "../../lib/findings.js";
+import { byBuy, context, distinct, facts, headline, placedLater, setupsWith } from "../../lib/findings.js";
+import { isSetup } from "../../lib/tools.js";
 import "./Summary.css";
 
-// The answer first, then the same three facts for every finding.
-export default function Summary({ view, estimated, margin, player, found, map }) {
+// The answer first, then the same three facts for every finding. The two lines on buys and setups follow the chosen place.
+export default function Summary({ view, estimated, margin, player, found, map, group, setups }) {
+  const buys = group && setups && !map.only && byBuy(group, setups, map.matches);
+  const [top, next] = group && setups && !isSetup(view) ? setupsWith(group, setups) : [];
   const { often, sample, trust } = facts(found, map);
+  const fold = found.areas.length > 0 && !isSetup(view) && !["start", "kills"].includes(view); // one gadget's fine print is long, the rest is one line
   return (
     <section className="summary" aria-label="Answer">
       <p className="headline" role="status">
@@ -14,14 +18,37 @@ export default function Summary({ view, estimated, margin, player, found, map })
         <Fact name="Out of" {...sample} />
         <Fact name="Evidence" {...trust} />
       </dl>
-      <p className="soft">
-        {estimated && <b>Estimated, not recorded. </b>}
-        {context(view, player, found, map)}
-      </p>
-      {margin && (
+      {buys?.length > 0 && (
+        <div className="soft">
+          <b>{group.name}, by buy</b>
+          <ul className="buys">
+            {buys.map((b) => (
+              <li key={b.name}>
+                {b.name} <b>{b.value}</b> <span>{b.detail}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {top && (
         <p className="soft">
-          <b>Margin of error:</b> {margin}.
+          <b>Same rounds, whole setup:</b> {top.name} in {top.n} of {distinct(group.rounds)}{next ? `, then ${next.name} in ${next.n}` : ""}.
         </p>
+      )}
+      {placedLater(found) && <p className="soft">{placedLater(found)}</p>}
+      {estimated && <p className="soft"><b>Estimated, not recorded.</b></p>}
+      {fold ? (
+        <details className="soft">
+          <summary>How sure are we?</summary>
+          <p>{context(view, player, found, map)}</p>
+          {margin && (
+            <p>
+              <b>Margin of error:</b> {margin}.
+            </p>
+          )}
+        </details>
+      ) : (
+        <p className="soft">{context(view, player, found, map)}</p>
       )}
     </section>
   );

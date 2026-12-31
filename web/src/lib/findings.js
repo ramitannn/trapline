@@ -1,7 +1,9 @@
 // Turns one finding into plain English. Rounds are counted, never casts, and small samples are called weak.
-import { EVERYONE } from "./tools.js";
+import { EVERYONE, agentOf, isSetup } from "./tools.js";
 
 export const WEAK = 10;
+
+const PLACES = { turret: "the turret", alarmbot: "the alarmbot", nanoswarm: "a nanoswarm", trapwire: "a trapwire", spycam: "the spycam", cage: "a cyber cage" };
 
 export const distinct = (rounds) => new Set(rounds.map(String)).size;
 export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -35,36 +37,48 @@ export function headline(view, player, found) {
   if (best < WEAK) return `No clear favourite yet: ${at} ${places.length > 1 ? "lead" : "leads"} with ${best}${places.length > 1 ? " each" : ""} of ${plural(found.total, "round")}.`;
   if (view === "start") return `${team ? "The Operator" : player} starts most often at ${at}.`;
   if (view === "kills") return `${team ? "Operator kills" : `${player}'s Operator kills`} come most from ${at}.`;
-  const who = team ? "Killjoy" : player;
-  if (view === "setup") return `${who}'s most common ${places.length > 1 ? "setups" : "setup"}: ${at}.`;
+  const who = team ? agentOf(view) : player;
+  if (isSetup(view)) return `${who}'s most common ${places.length > 1 ? "setups" : "setup"}: ${at}.`;
   const often = best * 2 > found.total ? "most of the time" : "most often";
   if (view === "placed") return `${who}'s turret is in ${at} ${often}.`;
   if (view === "alarmbotPlaced") return `${who}'s alarmbot is in ${at} ${often}.`;
+  if (view === "wire") return `${who}'s trapwire is most often in ${at}.`;
   if (view === "landing") return `${who}'s nanoswarm lands in ${at} ${often}.`;
-  return `${who} places ${view === "nanoswarm" ? "a" : "the"} ${view} most often from ${at}.`;
+  return `${who} places ${PLACES[view]} most often from ${at}.`;
 }
 
-// What the map draws for one setup: a mark per room. `part` is a turret or alarmbot room; the others only had a swarm land there.
+// A setup room's label lines: the gadgets, then how often. Where the counts differ, each gadget gets its own line and count.
+function gadgetLines(gadgets, total) {
+  const counts = gadgets.map((g) => g.count);
+  if (new Set(counts).size > 1) return gadgets.map((g) => `${g.name}: ${g.count === total ? "every round" : `${g.count} of ${plural(total, "round")}`}`);
+  return [gadgets.map((g) => g.name).join(", "), `${counts[0]} of ${plural(total, "round")}`];
+}
+
+// What the map draws for one setup: a mark per room. `part` is the room of a gadget that stays; the others only had a nanoswarm, a cage, or a gadget placed after the start.
+// `lines` name every gadget in the room, `rest` only those that stay, for the small labels shown at rest.
 export function setupMarks(setup) {
   if (!setup) return [];
   const total = distinct(setup.rounds);
   const rooms = new Map();
-  const add = (name, line, count, setupPart = false) => {
-    const mark = rooms.get(name) || { lines: [], count: 0, setupPart: false };
-    mark.lines.push(line);
+  const add = (name, gadget, count, setupPart = false) => {
+    const mark = rooms.get(name) || { gadgets: [], count: 0, setupPart: false };
+    mark.gadgets.push({ name: gadget, count, stays: setupPart });
     mark.count = Math.max(mark.count, count);
     mark.setupPart = mark.setupPart || setupPart;
     rooms.set(name, mark);
   };
   if (setup.turret) add(setup.turret, "Turret", total, true);
   if (setup.alarmbot) add(setup.alarmbot, "Alarmbot", total, true);
-  for (const swarm of setup.swarms) {
-    const count = distinct(swarm.rounds);
-    add(swarm.name, `Swarm ${count} of ${total}`, count);
-  }
+  const wires = setup.wires || [];
+  for (const room of new Set(wires)) add(room, wires.filter((w) => w === room).length > 1 ? "Two trapwires" : "Trapwire", total, true);
+  if (setup.camera) add(setup.camera, "Spycam", total, true);
+  for (const { gadget, name: room, rounds } of setup.late || []) add(room, `${gadget} after the start`, distinct(rounds));
+  for (const [name, loose] of [["Nanoswarm", setup.swarms], ["Cyber Cage", setup.cages]])
+    for (const { name: room, rounds } of loose || []) add(room, name, distinct(rounds));
   return [...rooms].map(([name, mark]) => ({
     name,
-    lines: mark.lines,
+    lines: gadgetLines(mark.gadgets, total),
+    rest: mark.setupPart ? gadgetLines(mark.gadgets.filter((g) => g.stays), total) : [],
     part: mark.setupPart,
     n: mark.setupPart ? total : mark.count,
     weak: (mark.setupPart ? total : mark.count) < WEAK,
@@ -85,14 +99,33 @@ export function facts(found, map) {
   };
 }
 
+export const agentName = (id) => (id === "kay/o" ? "KAY/O" : id[0].toUpperCase() + id.slice(1));
+
+// Which agents held the Operator in these rounds, most first, and how many of them were saved. `held` is [match, round, player, agent, saved].
+function holders(held = []) {
+  const rounds = {};
+  for (const [, , , agent] of held) rounds[agent] = (rounds[agent] || 0) + 1;
+  const list = Object.entries(rounds).sort((a, b) => b[1] - a[1]).map(([agent, n]) => `${agentName(agent)} ${n}`);
+  return list.length ? `Agent, by rounds: ${list.join(", ")}.` : "";
+}
+
+// Rounds where the gadget only came after the start. They are in no place's count, so the answer says so.
+export function placedLater({ later = [] }) {
+  const late = later.reduce((sum, [, n]) => sum + n, 0);
+  return late ? `In ${plural(late, "more round")} it was only placed after the start, most often from ${later[0][0]} (${later[0][1]}).` : "";
+}
+
+const LATER = '"Placed later" means after the barriers dropped.';
+
 export function context(view, player, found, map) {
-  const who = player === EVERYONE ? "FlyQuest Red have" : `${player} has`;
+  const who = player === EVERYONE ? `${map.team} have` : `${player} has`;
   if (!found.areas.length) return "Choose another time or player.";
-  if (view === "start") return `${who} an Operator at the start of ${found.total} of ${map.defence} ${map.fullBuysOnly ? "full buy defence" : "defence"} rounds here.`;
-  if (view === "kills") return `${plural(killsIn(found), "kill")} in ${plural(found.total, "round")}. One round can hold more than one kill.`;
-  if (view === "setup") return "Set up before the round starts. Nanoswarm spots are estimated.";
+  if (view === "start") return `${who} an Operator at the start of ${found.total} of ${map.defence} ${map.only ? `${map.only} defence` : "defence"} rounds here. ${holders(found.held)}${found.held ? ` Saved from the round before in ${found.held.filter((h) => h[4]).length} of ${found.held.length}.` : ""}`.trim();
+  if (view === "kills") return `${plural(killsIn(found), "kill")} in ${plural(found.total, "round")}. One round can hold more than one kill. ${holders(found.held)}`.trim();
+  if (view === "cypherSetup") return `Set up before the round starts. ${LATER} Rooms are where the player stood.`;
+  if (view === "setup") return `Set up before the round starts. ${LATER} Nanoswarm spots are estimated.`;
   const lines = ["Set up before the round starts."];
-  if (map.of && player === EVERYONE) lines.unshift(`${plural(map.teams, "team")}, ${plural(map.players, "Killjoy player")}.`);
+  if (map.of && player === EVERYONE) lines.unshift(`${plural(map.teams, "team")}, ${plural(map.players, `${agentOf(view)} player`)}.`);
   if (found.areas[0].hits) {
     const hurt = distinct(found.areas.flatMap((a) => a.hits.map((h) => h.slice(0, 2))));
     const all = found.areas.flatMap((a) => a.rounds);
@@ -108,9 +141,33 @@ export function context(view, player, found, map) {
   return lines.filter(Boolean).join(" ");
 }
 
+const BUYS = [["p", "Pistol"], ["l", "Low buy"], ["f", "Full buy"]];
+
+// How often a place is used on each kind of buy, out of all the rounds this player had the agent. `setups` holds each of those rounds once.
+export function byBuy(group, setups, matches) {
+  const kind = ([m, r]) => matches[m].buys?.[r - 1];
+  const of = (rounds, k) => distinct(rounds.filter((r) => kind(r) === k));
+  const all = setups.areas.flatMap((a) => a.rounds);
+  return BUYS.map(([k, name]) => ({ name, n: of(group.rounds, k), of: of(all, k) }))
+    .filter((b) => b.of)
+    .map((b) => ({ name: b.name, value: percent(b.n, b.of), detail: `${b.n} of ${b.of}${b.of < WEAK ? ", weak" : ""}` }));
+}
+
+// The whole setups a place was part of, round by round, most first: what else stood on the map in those same rounds.
+export function setupsWith(group, setups) {
+  const here = new Set(group.rounds.map(String));
+  return setups.areas
+    .map((a) => ({ name: a.name, n: distinct(a.rounds.filter((r) => here.has(String(r)))) }))
+    .filter((s) => s.n)
+    .sort((a, b) => b.n - a.n);
+}
+
 // One place's rounds, grouped by match, with what happened in each round.
-export function evidence(view, group, matches) {
+export function evidence(view, group, matches, held = []) {
   const extra = new Map();
+  const several = new Set(held.map((h) => h[2])).size > 1;
+  const who = new Map();
+  for (const [m, r, player, agent, saved] of held) who.set(`${m},${r}`, [...(who.get(`${m},${r}`) || []), [several && player, agentName(agent), saved && "saved"].filter(Boolean).join(", ")]);
   for (const [m, r, at, damage] of group.hits || []) {
     const key = `${m},${r}`;
     extra.set(key, [...(extra.get(key) || []), `${damage} damage at ${clock(at)}`]);
@@ -122,9 +179,10 @@ export function evidence(view, group, matches) {
   }
   return [...byMatch].map(([m, rounds]) => ({
     ...matches[m],
+    match: m,
     rounds: [...rounds].map(([number, times]) => ({
       number,
-      note: extra.get(`${m},${number}`)?.join(" and ") || (view === "kills" && times > 1 ? `${times} kills` : ""),
+      note: [who.get(`${m},${number}`)?.join(" and "), extra.get(`${m},${number}`)?.join(" and "), view === "kills" && times > 1 && `${times} kills`].filter(Boolean).join(", "),
     })),
   }));
 }
@@ -134,6 +192,12 @@ export function targets(shots) {
   const rooms = {};
   for (const [, , , , room] of shots) rooms[room] = (rooms[room] || 0) + 1;
   return Object.entries(rooms).sort((a, b) => b[1] - a[1]).map(([room, n]) => `${room} (${n})`).join(", ");
+}
+
+// How the players a turret really hit agree with its predicted view: [inside it, all, the room most of the others were in].
+export function proofOf({ hits: [inside, all, elsewhere] }) {
+  if (!all) return "No recorded hits from here can check this view.";
+  return `Of ${plural(all, "player")} hit from here, ${inside} ${inside === 1 ? "was" : "were"} in that view${all < WEAK ? " (weak evidence)" : ""}.${elsewhere ? ` The rest were most often in ${elsewhere}.` : ""}`;
 }
 
 // The likely spots in one room, and the one to explain: the marker pointed at, else the busiest.

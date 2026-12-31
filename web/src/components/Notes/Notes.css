@@ -22,3 +22,23 @@
 .notes li {
   margin-bottom: 0.375rem;
 }
+/* on a wide screen the main limit and the button share one line, so the page fits the screen */
+@media (min-width: 1200px) {
+  .notes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 2rem;
+    align-items: center;
+    max-width: none;
+    margin-top: 0.5rem;
+    padding-top: 0.25rem;
+  }
+  .notes p {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+  .notes details[open] {
+    grid-column: 1 / -1;
+    max-width: 75ch;
+  }
+}

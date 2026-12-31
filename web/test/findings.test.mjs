@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { spotsIn, clock, context, distinct, evidence, facts, headline, setupMarks, targets } from "../src/lib/findings.js";
+import { byBuy, setupsWith, proofOf, spotsIn, clock, context, distinct, evidence, facts, headline, placedLater, setupMarks, targets } from "../src/lib/findings.js";
 import { COUNTERS, countersFor } from "../src/lib/counters.js";
-import { labelPoint, reach, siteLetters } from "../src/lib/mapLayout.js";
-import { resolve, TOOLS } from "../src/lib/tools.js";
+import { lasts, momentOf, whereAt } from "../src/lib/playback.js";
+import { joinDots, killDots, labelPoint, onScreen, reach, siteLetters } from "../src/lib/mapLayout.js";
+import { matching } from "../src/lib/search.js";
+import { resolve, TOOLS, utilityOf } from "../src/lib/tools.js";
 import { MAX, move, reveal, whole, zoom } from "../src/lib/zoom.js";
 
 // Made-up rounds, never match data: this file is public.
@@ -50,7 +52,7 @@ test("setup headline names a strong favourite and leaves weak or tied wording al
 
 test("setup context explains estimated swarm landings", () => {
   const found = { total: 1, areas: [{ name: "A setup", rounds: rounds(1) }] };
-  assert.equal(context("setup", "Everyone", found, map), "Set up before the round starts. Nanoswarm spots are estimated.");
+  assert.equal(context("setup", "Everyone", found, map), 'Set up before the round starts. "Placed later" means after the barriers dropped. Nanoswarm spots are estimated.');
 });
 
 test("setup map marks combine colocated roles and keep a no-alarmbot setup", () => {
@@ -58,13 +60,20 @@ test("setup map marks combine colocated roles and keep a no-alarmbot setup", () 
     rounds: rounds(12), turret: "C Garage", alarmbot: "B Site",
     swarms: [{ name: "B Site", rounds: rounds(10) }, { name: "C Site", rounds: rounds(3) }],
   }), [
-    { name: "C Garage", lines: ["Turret"], part: true, n: 12, weak: false },
-    { name: "B Site", lines: ["Alarmbot", "Swarm 10 of 12"], part: true, n: 12, weak: false },
-    { name: "C Site", lines: ["Swarm 3 of 12"], part: false, n: 3, weak: true },
+    { name: "C Garage", lines: ["Turret", "12 of 12 rounds"], rest: ["Turret", "12 of 12 rounds"], part: true, n: 12, weak: false },
+    { name: "B Site", lines: ["Alarmbot: every round", "Nanoswarm: 10 of 12 rounds"], rest: ["Alarmbot", "12 of 12 rounds"], part: true, n: 12, weak: false },
+    { name: "C Site", lines: ["Nanoswarm", "3 of 12 rounds"], rest: [], part: false, n: 3, weak: true },
   ]);
   assert.deepEqual(setupMarks({ rounds: rounds(5), turret: "C Garage", alarmbot: null, swarms: [] }), [
-    { name: "C Garage", lines: ["Turret"], part: true, n: 5, weak: true },
+    { name: "C Garage", lines: ["Turret", "5 of 5 rounds"], rest: ["Turret", "5 of 5 rounds"], part: true, n: 5, weak: true },
   ]);
+});
+
+test("a setup room writes equal counts once, and a label names utilities but not weapons", () => {
+  const [mark] = setupMarks({ rounds: rounds(12), turret: "X", alarmbot: "X", swarms: [{ name: "X", rounds: rounds(12) }] });
+  assert.deepEqual(mark.lines, ["Turret, Alarmbot, Nanoswarm", "12 of 12 rounds"]);
+  assert.deepEqual(["placed", "turret", "alarmbotPlaced", "landing", "wire", "spycam", "cage", "start", "kills"].map(utilityOf),
+    ["Turret", "Turret", "Alarmbot", "Nanoswarm", "Trapwire", "Spycam", "Cyber Cage", undefined, undefined]);
 });
 
 test("no kills in a time window still reads as a sentence", () => {
@@ -75,7 +84,7 @@ test("no kills in a time window still reads as a sentence", () => {
 
 test("Operator start context names full-buy defence rounds", () => {
   const found = { total: 3, areas: [{ name: "A Site", rounds: rounds(3) }] };
-  assert.equal(context("start", "edith", found, { defence: 72, fullBuysOnly: true }),
+  assert.equal(context("start", "edith", found, { defence: 72, only: "full buy" }),
     "edith has an Operator at the start of 3 of 72 full buy defence rounds here.");
 });
 
@@ -144,11 +153,42 @@ test("a site drawn in two parts gets one letter, in the middle", () => {
   assert.deepEqual(siteLetters(plan), [{ letter: "A", at: [100, 50] }, { letter: "B", at: [1050, 25] }]);
 });
 
+test("search ignores capitals and accents, and finds a player by team", () => {
+  const list = [{ name: "KRÜ Esports" }, { name: "Cloud9" }, { name: "Everyone" }, { name: "ann", also: "LEVIATÁN" }];
+  const find = (typed) => matching(list, typed).map((o) => o.name);
+  assert.deepEqual([find("kru"), find(" CLOUD"), find("leviatan"), find("zzz"), find("").length], [["KRÜ Esports"], ["Cloud9"], ["ann"], [], 4]);
+});
+
+test("a player walks between close points, then waits at the last known spot", () => {
+  const track = [0, 1, "p", 20, [[0, 0, 0, 0], [2, 100, 0, 1], [12, 900, 0, 0]]];
+  assert.deepEqual(whereAt(track, 1), { at: [50, 0], sure: true, trail: [[0, 0], [50, 0]] });
+  assert.deepEqual(whereAt(track, 10), { at: [100, 0], sure: false, trail: [[100, 0], [100, 0]] });
+  assert.deepEqual(whereAt(track, 12), { at: [900, 0], sure: true, trail: [[900, 0], [900, 0]] });
+  assert.equal(whereAt(track, 21), null);
+  assert.equal(lasts({ tracks: [track], areas: [{ shots: [[0, 0, 1, 1, "X", 0, 33]] }, {}] }), 33);
+});
+
+test("the agent and a saved Operator are told, by round and in all", () => {
+  const held = [[0, 1, "ann", "neon", true], [0, 2, "ann", "neon", false], [1, 1, "ann", "kay/o", false]];
+  const found = { total: 3, held, areas: [{ name: "X", rounds: [[0, 1], [0, 2], [1, 1]] }] };
+  assert.equal(context("start", "ann", found, map), "ann has an Operator at the start of 3 of 40 defence rounds here. Agent, by rounds: Neon 2, KAY/O 1. Saved from the round before in 1 of 3.");
+  assert.deepEqual(evidence("start", found.areas[0], matches, held).map((m) => m.rounds.map((r) => r.note)), [["Neon, saved", "Neon"], ["KAY/O"]]);
+  const two = evidence("start", found.areas[0], matches, [...held, [0, 1, "bo", "jett", false]]);
+  assert.equal(two[0].rounds[0].note, "ann, Neon, saved and bo, Jett");
+});
+
 test("a label sits above its likely spots and stays on screen", () => {
   const seen = [0, 0, 1000, 1000];
   assert.deepEqual(labelPoint([500, 500], null, seen, 100, 50), [500, 500]);
   assert.deepEqual(labelPoint([0, 0], { x: 400, y: 300, width: 200 }, seen, 100, 50), [500, 250]);
   assert.deepEqual(labelPoint([990, -40], null, seen, 100, 50), [900, 50]);
+});
+
+test("a room off the screen shows no label", () => {
+  const room = [[[0, 0], [100, 0], [100, 100], [0, 100]]];
+  assert.equal(onScreen(room, [50, 50, 500, 500]), true);
+  assert.equal(onScreen(room, [200, 0, 500, 500]), false);
+  assert.equal(onScreen(room, [0, 200, 500, 500]), false);
 });
 
 test("each room with likely spots gets one box that holds them all", () => {
@@ -163,4 +203,70 @@ test("the busiest spot is explained until another in the same room is pointed at
   assert.equal(spotsIn(found, "X", a).spot, a);
   assert.equal(spotsIn(found, "X", c).spot, b);
   assert.equal(spotsIn({}, "X").spot, null);
+});
+
+test("each shot belongs to the nearest kill dot, and a repeated dot keeps all of its shots", () => {
+  const [a, b] = [[0, 0, 2], [1000, 0, 1]];
+  const areas = [{ name: "X", shots: [[10, 0, 5, 5], [-90, 20, 9, 9]] }, { name: "Y", shots: [[900, 50, 7, 7]] }];
+  assert.deepEqual(killDots({ dots: [a, b], areas }).map((k) => [k.dot, k.room, k.shots.length]), [[a, "X", 2], [b, "Y", 1]]);
+  assert.deepEqual(killDots({ areas: [{ name: "X" }] }), []);
+});
+
+test("close start spots share one circle and no round is lost", () => {
+  const dots = [[0, 0, 1], [100, 0, 3], [1000, 0, 2]];
+  assert.deepEqual(joinDots(dots, 300), [[100, 0, 4], [1000, 0, 2]]);
+  assert.equal(joinDots(dots, 50).length, 3);
+  assert.deepEqual(joinDots([[0, 0, 1, { to: "A" }], [100, 0, 3, { to: "B" }]], 300), [[100, 0, 4, { to: "B" }]]); // the busiest one's view is kept
+  assert.deepEqual(joinDots([[0, 0, 1, { to: "A" }], [100, 0, 3, {}]], 300), [[100, 0, 4, { to: "A" }]]); // unless it has none
+  assert.deepEqual(dots[1], [100, 0, 3]); // the data itself is untouched
+});
+
+test("a Cypher setup marks both wires, the spycam and the cyber cages, and names Cypher", () => {
+  const setup = { name: "Two X trapwires, Y spycam", rounds: rounds(12), wires: ["X", "X"], camera: "Y", cages: [{ name: "Y", rounds: rounds(4) }, { name: "Z", rounds: rounds(3) }] };
+  assert.deepEqual(setupMarks(setup), [
+    { name: "X", lines: ["Two trapwires", "12 of 12 rounds"], rest: ["Two trapwires", "12 of 12 rounds"], part: true, n: 12, weak: false },
+    { name: "Y", lines: ["Spycam: every round", "Cyber Cage: 4 of 12 rounds"], rest: ["Spycam", "12 of 12 rounds"], part: true, n: 12, weak: false },
+    { name: "Z", lines: ["Cyber Cage", "3 of 12 rounds"], rest: [], part: false, n: 3, weak: true },
+  ]);
+  assert.equal(headline("cypherSetup", "Everyone", { total: 20, areas: [setup] }), "Cypher's most common setup: Two X trapwires, Y spycam.");
+  const of = { total: 20, areas: [{ name: "X", rounds: rounds(12) }] };
+  assert.equal(headline("cage", "Everyone", of), "Cypher places a cyber cage most often from X.");
+  assert.equal(headline("wire", "Everyone", of), "Cypher's trapwire is most often in X.");
+  assert.equal(headline("spycam", "p", of), "p places the spycam most often from X.");
+  assert.match(context("trapwire", "Everyone", of, { ...map, of: {}, teams: 2, players: 3 }), /^2 teams, 3 Cypher players\./);
+});
+
+test("a turret view says how many real hits agree with it", () => {
+  assert.equal(proofOf({ hits: [33, 45, "C Garage"] }), "Of 45 players hit from here, 33 were in that view. The rest were most often in C Garage.");
+  assert.equal(proofOf({ hits: [1, 1, null] }), "Of 1 player hit from here, 1 was in that view (weak evidence).");
+  assert.match(proofOf({ hits: [0, 0, null] }), /^No recorded hits/);
+});
+
+test("a place is counted on each kind of buy, out of the rounds with the agent", () => {
+  const of = [{ buys: "pllffffffffffp" }];
+  const setups = { areas: [{ name: "X turret", rounds: rounds(13) }, { name: "Y turret", rounds: [[0, 14]] }] };
+  assert.deepEqual(byBuy({ rounds: [[0, 1], [0, 2], [0, 4], [0, 5], [0, 5]] }, setups, of), [["Pistol", "50%", "1 of 2, weak"], ["Low buy", "50%", "1 of 2, weak"], ["Full buy", "20%", "2 of 10"]].map(([name, value, detail]) => ({ name, value, detail })));
+  assert.deepEqual(byBuy({ rounds: rounds(1) }, setups, [{}]), []); // data from before buys were exported
+});
+
+test("a gadget's setups are matched round by round, not by how common each is", () => {
+  const setups = { areas: [{ name: "A", rounds: rounds(9) }, { name: "B", rounds: [[0, 10], [0, 11], [0, 12]] }, { name: "C", rounds: [[1, 1]] }] };
+  assert.deepEqual(setupsWith({ rounds: [[0, 9], [0, 10], [0, 11], [0, 11]] }, setups), [{ name: "B", n: 2 }, { name: "A", n: 1 }]);
+});
+
+test("a replay shows who is alive, who fell, the bomb, and an ability only just after its use", () => {
+  const round = { players: [[1, "killjoy", "a", 60, [[0, 0, 0, 0], [2, 100, 0, 1]]], [0, "jett", "b", 10, [[0, 500, 0, 0]]]], kills: [[10, 100, 0, 500, 0, 1]], casts: [[4, 0, "nano-swarm"]], plant: [30, 7, 8] };
+  const early = momentOf(round, 5);
+  assert.deepEqual(early.players.map((p) => [p.own, p.agent, p.used, p.sure]), [[true, "killjoy", "nano swarm", true], [false, "jett", undefined, false]]);
+  assert.deepEqual([early.kills, early.plant], [[], null]);
+  const late = momentOf(round, 31);
+  assert.deepEqual([late.players.length, late.kills[0].fresh, late.kills[0].own, late.plant], [1, false, false, [7, 8]]);
+});
+
+test("a gadget placed after the start is shown, not called missing", () => {
+  const setup = { rounds: rounds(12), turret: "X", alarmbot: null, swarms: [], late: [{ gadget: "Alarmbot", name: "Y", rounds: rounds(8) }] };
+  assert.deepEqual(setupMarks(setup).find((m) => m.name === "Y").lines, ["Alarmbot after the start", "8 of 12 rounds"]);
+  const found = { total: 20, areas: [{ name: "B Site", rounds: rounds(12) }], later: [["B Site", 5], ["A Site", 2]] };
+  assert.match(placedLater(found), /In 7 more rounds it was only placed after the start, most often from B Site \(5\)\./);
+  assert.equal(placedLater({ total: 20, areas: [] }), "");
 });

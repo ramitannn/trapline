@@ -121,6 +121,17 @@ WALLS = [
     [(2000, -7105), (2000, -6575)],
 ]
 
+# Low floor with a higher one over it, traced from where players were recorded at both heights.
+TUNNELS = [
+    [(-5320, -11740), (-4390, -11740), (-4390, -11345), (-5320, -11345)],  # the platform on B Site
+]
+
+# One-way teleporters, from the way in to the way out. A line that crosses the map goes under it.
+ROUTES = [
+    [(380, -9440), (-660, -9440), (-660, -8900), (-1300, -8900)],  # A Site by A Lamps to B Exit
+    [(-7430, -9035), (-7750, -9035), (-7750, -3500), (6475, -3500), (6475, -7640), (6150, -7640)],  # B Teleporter to A Exit
+]
+
 # Edges between two floor heights, as lines. A player can see and drop over them.
 LEDGES = [
     [(2790, -11990), (3795, -11990)],

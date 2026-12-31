@@ -84,6 +84,7 @@ BOXES = [
     [(-865, -3530), (-740, -3530), (-740, -3410), (-865, -3410)],
     [(-600, -3390), (-490, -3390), (-490, -3290), (-600, -3290)],
     [(560, -5425), (650, -5425), (650, -5350), (560, -5350)],
+    [(3885, -8645), (4180, -8645), (4180, -8345), (3885, -8345)],
 ]
 
 # Thin walls, as lines. Players never cross them.
@@ -95,6 +96,13 @@ WALLS = [
 TUNNELS = [
     [(-4375, -6910), (-4375, -8320), (-3205, -8320), (-3205, -9740), (-2770, -9740), (-2770, -8025), (-2955, -7800),
      (-3725, -7800), (-3725, -6910)],  # B Tunnel, from B Tree to B Link
+    [(3880, -8655), (4685, -8655), (4685, -7865), (4120, -7865), (4120, -8290), (3880, -8290)],  # A Hell, under the platform on A Site. Its front left is solid
+]
+
+# Ropes the attackers slide along, under Defender Spawn, one for each way.
+ROUTES = [
+    [(-960, -11950), (-960, -5400)],
+    [(-515, -5400), (-515, -11950)],
 ]
 
 # Edges between two floor heights, as lines. A player can see and drop over them.
@@ -138,7 +146,7 @@ BARRIERS = [
 CALLOUTS = {
     "Attacker Side Bridge": [(-900, -13050)], "A Gate": [(1500, -13200)], "A Dish": [(1700, -11450)],
     "A Drop": [(2900, -9400)], "A Link": [(1400, -8850)], "A Site": [(2900, -8100)], "A Main": [(3500, -6500)],
-    "A Hall": [(2100, -5100)], "A Rope": [(1200, -6650)], "Defender Spawn": [(-600, -9300)],
+    "A Hall": [(2100, -5100)], "A Rope": [(1150, -7250)], "A Door": [(1250, -6050)], "Defender Spawn": [(-600, -9300)],
     "B Link": [(-2800, -9300)], "B Generator": [(-3900, -8050)], "B Canteen": [(-3100, -7150)],
     "B Tower": [(-6050, -9150)], "B Site": [(-5900, -8200)], "B Arcade": [(-4250, -9700)],
     "B Bench": [(-2900, -11250)], "B Main": [(-5400, -6150)], "B Tunnel": [(-4050, -6400)],
@@ -156,7 +164,8 @@ BORDERS = [
     [(875, -9565), (871, -8810)],  # Defender Spawn / A Link
     [(1500, -7960), (1500, -7290)],  # A Rope / A Site, barrier
     [(428, -6800), (438, -6435)],  # A Rope / Defender Spawn, barrier
-    [(1780, -5655), (2010, -5890)],  # A Rope / A Hall, door
+    [(705, -6435), (1822, -6435)],  # A Rope / A Door
+    [(1780, -5655), (2010, -5890)],  # A Door / A Hall, door
     [(3360, -7017), (3800, -7022)],  # A Site / A Main
     [(3085, -6092), (3890, -6096)],  # A Main / A Hall, barrier
     [(536, -3855), (538, -3000)],  # A Hall / Attacker Spawn

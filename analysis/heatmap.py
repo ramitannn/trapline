@@ -24,7 +24,7 @@ EYE = 170  # aim height above the floor, in cm. Fitted, with REACH, to 20 gadget
 # the turrets best. The alarmbots there rule out 900 but not more than 1000.
 REACH = {"turret": 450, "alarmbot": 1000}
 AIM = ("x", "y"), ("view_x", "view_y")
-KEEP = {"turret": 1, "alarmbot": 1, "nanoswarm": 2}  # how many can be out at once
+KEEP = {"turret": 1, "alarmbot": 1, "nanoswarm": 2, "trapwire": 2, "spycam": 1, "cyber-cage": 2}  # how many can be out at once
 
 
 @cache
@@ -46,39 +46,54 @@ def open_floor(name="haven", ledges=True):
     return frozenset(cells)
 
 
-def clear(floor, a, b):
-    """True if the straight line between two cells stays on the floor."""
-    (c, r), wide, high = a, b[0] - a[0], b[1] - a[1]
+@cache
+def numbered(floor):
+    """Return the floor with one number per cell, as a walk looks up millions: (column 0, row 0, cells per column, open or not)."""
+    left, top = min(c for c, _ in floor) - 1, min(r for _, r in floor) - 1
+    high = max(r for _, r in floor) - top + 2
+    is_open = bytearray((max(c for c, _ in floor) - left + 2) * high)
+    for c, r in floor:
+        is_open[(c - left) * high + r - top] = 1
+    return left, top, high, is_open
+
+
+@cache
+def line(wide, high, odd_c, odd_r, per_column):
+    """Return the cells on a straight line as steps in cell numbers. Python rounds a half to the even side, so odd and even starts differ."""
     steps = 2 * max(abs(wide), abs(high)) or 1
-    for i in range(steps):  # a plain loop, as this runs millions of times
-        if (round(c + wide * i / steps), round(r + high * i / steps)) not in floor:
-            return False
-    return True
+    return tuple(dict.fromkeys((round(odd_c + wide * i / steps) - odd_c) * per_column + round(odd_r + high * i / steps) - odd_r
+                               for i in range(steps)))
 
 
 def walk(floor, start, limit):
     """Return {cell: distance in cells} for the shortest way there on foot, up to a limit."""
-    corner, best, done, queue = {start: start}, {start: 0}, {}, [(0, start)]  # corner: the last turn on the way
+    left, top, high, is_open = numbered(floor)
+    first = (start[0] - left) * high + start[1] - top
+    corner, best, done, queue = {first: first}, {first: 0}, {}, [(0, first)]  # corner: the last turn on the way
+    around = [(i * high + j, i * high, j) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))]
     while queue:
         far, cell = heappop(queue)
         if cell in done:
             continue
         done[cell] = far
-        c, r = cell
-        for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
-            to = (c + i, r + j)
-            if to in done or to not in floor or (c + i, r) not in floor or (c, r + j) not in floor:
+        for step, i, j in around:
+            to = cell + step
+            if to in done or not (is_open[to] and is_open[cell + i] and is_open[cell + j]):
                 continue
             known = best.get(to, limit + 1e-9)
+            c, r = divmod(to, high)
             for turn in (corner[cell], cell):  # straight from the last turn if it can be seen, else turn here
-                there = done[turn] + math.dist(turn, to)
+                tc, tr = divmod(turn, high)
+                there = done[turn] + math.hypot(c - tc, r - tr)
                 if there >= known:
                     break
-                if turn == cell or clear(floor, turn, to):
-                    best[to], corner[to] = there, turn
-                    heappush(queue, (there, to))
-                    break
-    return done
+                if turn != cell:
+                    if not all([is_open[turn + k] for k in line(c - tc, r - tr, (tc + left) & 1, (tr + top) & 1, high)]):
+                        continue
+                best[to], corner[to] = there, turn
+                heappush(queue, (there, to))
+                break
+    return {(cell // high + left, cell % high + top): far for cell, far in done.items()}
 
 
 @cache
@@ -124,7 +139,7 @@ def rounds_per_place(casts, ability, place):
     return Counter({p: len(rounds) for p, rounds in rounds_at(casts, ability, place).items()})
 
 
-def usual_spots(places, room=haven_area, least=5):
+def usual_spots(places, room=haven_area, least=5, on_floor=lambda x, y: True):
     """Return the busiest spots of each room: 5 or more rounds, or `least`, within 1.5 m, and 3 m or more apart, so none counts twice."""
     rooms, usual = {}, []
     for p, rounds in places.items():
@@ -135,8 +150,11 @@ def usual_spots(places, room=haven_area, least=5):
             best = max(near, key=near.get)
             rounds = near[best]
             near = {p: n for p, n in near.items() if math.dist(p, best) > 300}
-            # rounded to 50 cm, so the page holds no exact positions
-            usual.append({"room": name, "rounds": rounds, "at": [round(v / 50) * 50 for v in best]})
+            # rounded to 50 cm, so the page holds no exact positions, but never into a wall, where nothing is in view, or the next room
+            col, row = (round(v / 50) * 50 for v in best)
+            near_by = [[col, row]] + sorted(([col + dx, row + dy] for dx in range(-100, 101, 50) for dy in range(-100, 101, 50)), key=lambda p: math.dist(p, best))
+            near_by = [p for p in near_by if room(*p) == name] or near_by
+            usual.append({"room": name, "rounds": rounds, "at": next((p for p in near_by if on_floor(*p)), near_by[0])})
     return usual
 
 
@@ -159,12 +177,23 @@ def box_ahead(x, y, dx, dy, boxes):
         return x + dx * far, y + dy * far
 
 
+def wall_ahead(x, y, dx, dy, floor):
+    """Return the floor just behind a wall 0.5 to 2 m thick within turret reach along the aim: the turret goes on top and looks out over it.
+    On Ascent 9 of the 12 players hit by turrets put up so from Defender Spawn could be seen from there, and none from where the player stood."""
+    is_floor = lambda far: (int((x + dx * far) // GRID), int((y + dy * far) // GRID)) in floor
+    near = next((far for far in range(50, REACH["turret"] + 1, 10) if not is_floor(far)), None)
+    past = near and next((far for far in range(near, near + 201, 10) if is_floor(far)), None)
+    if past and past - near >= 50:  # thinner is a barrier or a ledge
+        return x + dx * (past + 10), y + dy * (past + 10)
+
+
 def place(cast, height, floor, boxes=PLANS["haven"].BOXES):
-    """Follow the aim to the floor, stopping at walls, barriers and the gadget's reach. Aimed up, it goes on the box ahead, or None if there is none."""
+    """Follow the aim to the floor, stopping at walls, barriers and the gadget's reach.
+    Aimed up, it goes on the box ahead, a turret also on a thin wall, or None if there is neither."""
     x, y, z, vx, vy, vz = (float(cast[k]) for k in ("x", "y", "z", "view_x", "view_y", "view_z"))
     flat = math.hypot(vx, vy)
     if vz >= 0:
-        return box_ahead(x, y, vx / flat, vy / flat, boxes)
+        return box_ahead(x, y, vx / flat, vy / flat, boxes) or (wall_ahead(x, y, vx / flat, vy / flat, floor) if cast["ability"] == "turret" else None)
     end = x, y
     for far in range(0, int(REACH[cast["ability"]] * flat) + 1, 10):
         step = x + vx / flat * far, y + vy / flat * far
@@ -265,6 +294,7 @@ def check():
         {"room": "A Site", "rounds": 10, "at": [6250, -9200]}, {"room": "B Site", "rounds": 9, "at": [1900, -8950]}]
     row = {(0, 0): range(6), (250, 0): range(5), (400, 0): range(4), (900, 0): range(4)}  # 900 has too few to mark
     assert [(u["rounds"], u["at"][0]) for u in usual_spots(row, lambda x, y: "Room")] == [(9, 250)]
+    assert usual_spots({(110, 0): range(9)}, lambda x, y: "Room", 5, lambda x, y: x > 105)[0]["at"] == [150, 0]
     here = lambda x, y: x
 
     def c(rnd, at, x, ability="turret", seconds=-5):
@@ -290,5 +320,5 @@ if __name__ == "__main__":
     for label, group in groups.items():
         print(f"{label}: {len(group)} defence rounds, {len({g for g, _ in group})} maps")
         casts = [c for c in killjoy if (c["game_id"], c["round"]) in group]
-        for ability in KEEP:
+        for ability in ("turret", "alarmbot", "nanoswarm"):
             print("  ", ability, dict(rounds_per_place(casts, ability, haven_area).most_common()))

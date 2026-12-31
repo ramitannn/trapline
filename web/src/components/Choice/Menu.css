@@ -29,19 +29,39 @@
   margin-top: 4px;
   transform: rotate(225deg);
 }
-.menu ul {
+.menu .pop {
   position: absolute;
   z-index: 10;
   top: calc(100% + 0.375rem);
   left: 0;
   min-width: 100%;
-  max-height: 22rem;
-  overflow-y: auto;
   padding: 0.375rem;
   border: 1px solid var(--control);
   border-radius: var(--r);
   background: var(--page);
+}
+.menu ul {
+  max-height: 21rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
   list-style: none;
+}
+.menu input {
+  width: 100%;
+  min-width: 15rem;
+  min-height: 44px;
+  margin-bottom: 0.375rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  background: var(--page);
+  color: var(--ink);
+  font: 400 1rem var(--font);
+}
+.menu .pop > p:not(:empty) {
+  padding: 0.5rem 0.75rem;
+  color: var(--soft);
 }
 .menu li {
   display: flex;
@@ -70,6 +90,7 @@
 .menu li small {
   margin-left: auto;
   padding-left: 1.25rem;
+  white-space: nowrap;
 }
 .menu small {
   font-size: 0.875rem;

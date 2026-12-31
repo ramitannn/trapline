@@ -3,36 +3,20 @@
   flex-wrap: wrap;
   gap: 0.75rem 1.75rem;
 }
+/* One plain dropdown per agent or weapon. A soft blue row marks what is on the map. */
 .kind {
   display: flex;
   flex: 1 1 100%;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.75rem;
-  padding-top: 1rem;
+  flex-direction: column;
+  padding-top: 0.5rem;
   border-top: 1px solid var(--line);
-}
-.kind:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-.kind > * {
-  flex-basis: 100%;
-}
-.kind h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 1.0625rem;
 }
 .kind summary {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  justify-content: space-between;
   min-height: 44px;
-  padding: 0.375rem 0.75rem;
-  border: 1px solid var(--control);
-  border-radius: var(--tile);
-  font-weight: 600;
+  font-weight: 700;
   list-style: none;
   cursor: pointer;
 }
@@ -40,38 +24,46 @@
   display: none;
 }
 .kind summary:hover {
-  background: var(--hover);
-}
-.kind summary.reading {
-  border-color: var(--blue);
-  background: var(--blue);
-  color: #fff;
-}
-.kind summary > span {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.5rem;
-}
-.kind summary small {
-  font-size: 0.875rem;
-  font-weight: 400;
+  color: var(--blue);
 }
 .kind summary::after {
   content: "";
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-top: -4px;
-  border: solid currentColor;
-  border-width: 0 2px 2px 0;
+  width: 7px;
+  height: 7px;
+  margin: -4px 4px 0 0;
+  border: solid var(--soft);
+  border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
 }
 .kind details[open] > summary::after {
   margin-top: 4px;
   transform: rotate(225deg);
 }
-.kind details > .choice {
-  margin-top: 0.75rem;
+/* the summary already shows the name; this one still labels the buttons for a screen reader */
+.kind .choice > p {
+  display: none;
+}
+/* one column in the side panel, two or more where the panel is wide */
+.filters .kind .choice > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0 0.5rem;
+  margin-inline: -0.625rem; /* the words line up with the name above */
+}
+.filters .kind .choice button {
+  min-height: 44px;
+  padding: 0.375rem 0.625rem;
+  border: 0;
+  border-radius: var(--tile);
+  background: none;
+  font-weight: 400;
+  text-align: left;
+}
+.filters .kind .choice button:hover {
+  background: var(--ground);
+}
+.filters .kind .choice button[aria-pressed="true"] {
+  background: var(--hover);
+  color: var(--blue);
+  font-weight: 600;
 }

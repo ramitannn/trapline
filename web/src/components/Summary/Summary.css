@@ -31,6 +31,25 @@
   margin: 0.125rem 0;
   font: 700 1.25rem/1.2 var(--font-display);
 }
+.summary details summary {
+  min-height: 44px;
+  align-content: center;
+  color: var(--sky);
+  font-weight: 600;
+  cursor: pointer;
+}
+.summary .buys {
+  margin: 0.25rem 0 0.75rem;
+  list-style: none;
+}
+.summary .buys li {
+  display: grid;
+  grid-template-columns: 5rem 3.25rem 1fr;
+  line-height: 1.6;
+}
+.summary .buys b {
+  color: #fff;
+}
 .summary .weak strong {
   text-decoration: underline dashed var(--panel-soft) 1.5px;
   text-underline-offset: 4px;
