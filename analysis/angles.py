@@ -74,6 +74,19 @@ def score():
     return found
 
 
+def score_ults():
+    """The same for kills with Chamber's ult, which held() has not learned from, by the spot the shot came from. Needs `pros.py chamber`."""
+    found = []
+    for path in sorted((OUT / "pros" / "chamber").glob("*.json")):
+        for game, _, r in json.loads(path.read_text(encoding="utf-8"))["rounds"]:
+            for k in r["ults"] if game in current() and PLANS[r["map"]].BARRIERS else []:
+                if k["seconds"] <= 20 and k["x"] is not None and k["victim_x"] is not None:
+                    at = turn(r["map"], k["x"], k["y"])
+                    shot, guess = bearing(at, turn(r["map"], k["victim_x"], k["victim_y"])), held(r["map"], at, path.stem)
+                    found.append((guess and off(guess["bearing"], shot), off(facing(r["map"], at), shot), r["team_id"] == FLYQUEST_RED))
+    return found
+
+
 def check():
     long, corner = held("haven", (6950, -7850)), held("haven", (-3350, -9400))
     assert long["to"] == "A Long" and corner["to"] == "C Long"  # A Site by its barrier, and the back of C Site
@@ -82,8 +95,8 @@ def check():
 
 if __name__ == "__main__":
     check()
-    results = score()
-    told = [r for r in results if r[0] is not None]
-    print(f"{len(told)} of {len(results)} early kills had an answer, {sum(r[2] for r in told)} of them by FlyQuest Red")
-    for name, misses in (("pros' shots", [r[0] for r in told]), ("nearest barrier", [r[1] for r in told])):
-        print(f"{name}: middle miss {statistics.median(misses):.0f} degrees, within 25 {sum(m <= 25 for m in misses)}, within 50 {sum(m <= 50 for m in misses)}")
+    for gun, results in (("Operator", score()), ("Chamber's ult", score_ults())):
+        told = [r for r in results if r[0] is not None]
+        print(f"{gun}: {len(told)} of {len(results)} early kills had an answer, {sum(r[2] for r in told)} of them by FlyQuest Red")
+        for name, misses in (("pros' shots", [r[0] for r in told]), ("nearest barrier", [r[1] for r in told])):
+            print(f"{name}: middle miss {statistics.median(misses):.0f} degrees, within 25 {sum(m <= 25 for m in misses)}, within 50 {sum(m <= 50 for m in misses)}")

@@ -10,7 +10,7 @@ import Summary from "./components/Summary/Summary.jsx";
 import { useData } from "./hooks/useData.js";
 import { day, spotsIn } from "./lib/findings.js";
 import { countersFor } from "./lib/counters.js";
-import { ANY_TIME, ROUNDS, resolve, toolsOn } from "./lib/tools.js";
+import { ANY_TIME, ROUNDS, SETUP_OF, resolve, toolsOn } from "./lib/tools.js";
 import "./App.css";
 
 const NOTHING = { total: 0, areas: [] };
@@ -56,8 +56,8 @@ export default function App() {
         <div className="board">
           <section className="summary" aria-busy={waiting}>
             <p className="headline" role="status">{waiting ? `Loading ${team ? team.name : "every pro team"}'s rounds` : only && toolsOn(all.views).length ? `No ${only} rounds to show here.` : "No rounds to show on this map."}</p>
-            {!waiting && team && !toolsOn(all.views).length && <p className="soft">{team.name} had no defence rounds with Killjoy, Cypher or an Operator here in {team.year}. Choose another map: the Map menu shows how many rounds each one has.</p>}
-            {!waiting && !team && !own && !pros && <p className="soft">{data.team} have no Operator rounds here, and no pro team in the data defended with Killjoy or Cypher. The floor plan is ready for when they do.{!chosen.plan.barriers.length && " Its barriers are not drawn yet: too few matches were played here to find them."}</p>}
+            {!waiting && team && !toolsOn(all.views).length && <p className="soft">{team.name} had no defence rounds with Killjoy, Cypher, Chamber or an Operator here in {team.year}. Choose another map: the Map menu shows how many rounds each one has.</p>}
+            {!waiting && !team && !own && !pros && <p className="soft">{data.team} have no Operator rounds here, and no pro team in the data defended with Killjoy, Cypher or Chamber. The floor plan is ready for when they do.{!chosen.plan.barriers.length && " Its barriers are not drawn yet: too few matches were played here to find them."}</p>}
           </section>
           <MapView key={asked.map} id={asked.map} plan={chosen.plan} grid={data.grid} found={NOTHING} />
         </div>
@@ -67,7 +67,7 @@ export default function App() {
   const { mode, player, found } = now;
   const map = { ...chosen, ...chosen.agents?.[now.tool.agent] }; // each agent of the pro teams has its own matches and players
   const picked = found.areas.find((a) => a.name === asked.place) || found.areas[0];
-  const setups = chosen.views[now.tool.agent === "Cypher" ? "cypherSetup" : "setup"]?.[player]?.[ANY_TIME];
+  const setups = chosen.views[SETUP_OF[now.tool.agent]]?.[player]?.[ANY_TIME];
   const { spots, spot } = spotsIn(asked.more ? found : {}, picked?.name, asked.aimed);
 
   const show = (change) => {
@@ -100,7 +100,7 @@ export default function App() {
             </button>
           ))}
         </div>
-        <Summary view={mode.view} estimated={mode.estimated} margin={mode.margin} player={player} found={found} map={map} group={picked} setups={setups} />
+        <Summary view={mode.view} estimated={mode.estimated} margin={mode.margin} player={player} found={found} map={map} group={picked} setups={setups} played={found.every ? { areas: [{ rounds: found.every }] } : setups} />
         <MapView key={`${asked.map}${team?.id || pros}`} id={asked.map} plan={map.plan} grid={data.grid} view={replay ? null : mode.view} within={mode.within} many={pros} found={replay ? NOTHING : found} replay={replay} onClose={() => setAsked((was) => ({ ...was, replay: null }))} picked={replay ? null : picked?.name} chosen={!!asked.place} onPick={pick} open={!!asked.more} onOpen={(place, more) => setAsked((was) => ({ ...was, place, more }))} spots={replay ? [] : spots} spot={replay ? null : spot} onAim={(aimed) => setAsked((was) => ({ ...was, aimed }))} />
         <Counters tool={now.tool.id} cards={cards} onOpen={({ tool, view, player, place }) => {
           openTab("rounds");

@@ -9,7 +9,7 @@ export default function Places({ mode, found, picked, onPick }) {
   return (
     <details className={isSetup(mode.view) ? "fold places setup" : "fold places"}>
       <summary>
-        <h2>{isSetup(mode.view) ? "Setups, by where they stood" : mode.view === "landing" ? "Where it probably landed" : ["placed", "alarmbotPlaced", "wire"].includes(mode.view) ? "Where it probably sits" : "Where they stood"}</h2>
+        <h2>{isSetup(mode.view) ? "Setups, by where they stood" : mode.view === "landing" ? "Where it probably landed" : ["placed", "alarmbotPlaced", "wire", "tripPlaced"].includes(mode.view) ? "Where it probably sits" : mode.view === "anchor" ? "Where the anchor was" : "Where they stood"}</h2>
         <small>See all {found.areas.length}</small>
       </summary>
       <ul>

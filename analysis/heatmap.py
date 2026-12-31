@@ -22,9 +22,11 @@ LANDING_BLUR = 300  # wider, as an estimated landing is off by about 5 m
 EYE = 170  # aim height above the floor, in cm. Fitted, with REACH, to 20 gadgets on the video of 2934574 map 5
 # How far a gadget can be placed, in cm: the "Targeting Range" listed for each at valorant.gs. On that video 450 fits
 # the turrets best. The alarmbots there rule out 900 but not more than 1000.
-REACH = {"turret": 450, "alarmbot": 1000}
-AIM = ("x", "y"), ("view_x", "view_y")
-KEEP = {"turret": 1, "alarmbot": 1, "nanoswarm": 2, "trapwire": 2, "spycam": 1, "cyber-cage": 2}  # how many can be out at once
+# No source lists one for Chamber's Trademark. Followed to the first wall, barrier or floor, 96% of 2243 buy-phase aims on six maps end within
+# 13 m, with 304 between 12 and 13 m, 66 in the next metre and 11 in the one after. Not checked on video.
+REACH = {"turret": 450, "alarmbot": 1000, "trademark": 1300}
+AIM = ("x", "y"), ("view_x", "view_y"), ("to_x", "to_y")  # the last is where a teleport ended
+KEEP = {"turret": 1, "alarmbot": 1, "nanoswarm": 2, "trapwire": 2, "spycam": 1, "cyber-cage": 2, "trademark": 1}  # how many can be out at once
 
 
 @cache
@@ -117,8 +119,23 @@ def heat(places, floor, blur=BLUR):
     return out
 
 
+def first_teleports(casts):
+    """Return {(game_id, round): [cast]} for rounds whose first Rendezvous after the barriers dropped was a teleport.
+
+    The feed has no cast for putting the anchor down, so where the first teleport ended is the only record of it. It is exact
+    enough: 570 of 1971 first teleports ended within 25 cm of one from another round of the same game, as a practised spot would.
+    A cast that moves nobody is taken to be the anchor picked up: it starts the same cooldown, and what is put down next is another anchor."""
+    first = {}
+    for c in sorted(casts, key=lambda c: c["occurred_at"]):
+        if c["ability"] == "rendezvous" and float(c["seconds"]) >= 0:
+            first.setdefault((c["game_id"], c["round"]), c)
+    return {key: [c] for key, c in first.items() if c.get("to_x") not in (None, "")}
+
+
 def last_casts(casts, ability):
     """Return {(game_id, round): [cast, ...]}, the last placements of each buy phase."""
+    if ability == "rendezvous":
+        return first_teleports(casts)
     by_round = {}
     for c in sorted(casts, key=lambda c: c["occurred_at"]):
         if c["ability"] == ability and float(c["seconds"]) < 0 and c["x"]:
@@ -228,6 +245,8 @@ def add_landings(casts, everyone, floor, boxes):
                 col, row = min(floor, key=lambda f: math.dist(((f[0] + .5) * GRID, (f[1] + .5) * GRID), (x, y)))
                 x, y = (col + .5) * GRID, (row + .5) * GRID
             c["land_x"], c["land_y"] = x, y
+        elif c["ability"] == "rendezvous" and c.get("to_x") not in (None, ""):
+            c["land_x"], c["land_y"] = c["to_x"], c["to_y"]
         elif c["ability"] in REACH and (spot := place(c, height, floor, boxes)):
             c["land_x"], c["land_y"] = spot
 
@@ -303,6 +322,9 @@ def check():
     assert rounds_per_place(casts, "turret", here) == {5000: 2}  # last placement wins, live casts ignored
     swarms = [c("1", t, x, "nanoswarm") for t, x in (("a", 0), ("b", 5000), ("c", 5000))]
     assert rounds_per_place(swarms, "nanoswarm", here) == {5000: 1}  # a round counts once per place
+    jumps = [c("1", "a", 0, "rendezvous", 5) | {"to_x": 9}, c("1", "b", 0, "rendezvous", 9) | {"to_x": 7}, c("2", "a", 0, "rendezvous", 5) | {"to_x": None},
+             c("2", "b", 0, "rendezvous", 9) | {"to_x": 7}, c("3", "a", 0, "rendezvous", -5) | {"to_x": 9}]
+    assert {k[1]: found[0]["to_x"] for k, found in last_casts(jumps, "rendezvous").items()} == {"1": 9}  # the first one, only if it moved them
 
 
 if __name__ == "__main__":

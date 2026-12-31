@@ -1,5 +1,5 @@
 """Gather every pro team's Killjoy defence rounds, on every map, into out/pros/. `python analysis/pros.py` parses them all.
-`python analysis/pros.py cypher` does the same for Cypher, into out/pros/cypher/. Add series ids to parse only those.
+`python analysis/pros.py cypher` does the same for Cypher, into out/pros/cypher/, and `chamber` for Chamber. Add series ids to parse only those.
 
 One small file per series, with the same casts, rounds and hits that heatmap.load() returns for FlyQuest Red.
 """
@@ -17,9 +17,10 @@ from pick import current, rows
 from wire import add_wires
 
 PROS = OUT / "pros"
-FOLDERS = {"killjoy": PROS, "cypher": PROS / "cypher"}
-HURTS = {"killjoy": {"turret", "nanoswarm"}, "cypher": {"trapwire"}}  # each agent's gadgets that do damage
+FOLDERS = {"killjoy": PROS, "cypher": PROS / "cypher", "chamber": PROS / "chamber"}
+HURTS = {"killjoy": {"turret", "nanoswarm"}, "cypher": {"trapwire"}, "chamber": set()}  # each agent's gadgets that do damage
 KEPT = ("game_id", "round", "player", "ability", "seconds", "x", "y", "z", "view_x", "view_y", "view_z", "occurred_at")
+TELEPORT = ("to_x", "to_y")  # kept for Chamber
 
 
 def agent_series(agent):
@@ -40,13 +41,20 @@ def agent_rounds(games, agent):
                         "loadout": p["loadout"],
                         "hits": [h | {"at": h["at"].isoformat(), "live": (h["at"] - r["live"]).total_seconds()} for h in r["hits"]
                                  if h["by"] in mine and h["gadget"] in HURTS[agent] and (not r["won"] or h["at"] < r["won"])]}
+                    if agent == "chamber":
+                        at = p["position"]  # as the barriers dropped
+                        found[game, str(r["number"])]["ult_start"] = {"x": at.get("x"), "y": at.get("y")} if p["player_id"] in r["ult_used"] else None
+                        found[game, str(r["number"])]["ults"] = [
+                            {"seconds": round((k["at"] - r["live"]).total_seconds(), 1), "x": k["from"].get("x"), "y": k["from"].get("y"),
+                             "victim_x": k["to"].get("x"), "victim_y": k["to"].get("y")}
+                            for k in r["kills"] if k["ult"] and k["killer"] == p["player_id"] and not (r["won"] and k["at"] > r["won"])]
     return found
 
 
 def gather(agent, series):
     games = read_rounds(series)
     kept = agent_rounds(games, agent)
-    casts = [{k: c[k] for k in KEPT} | {"round": str(c["round"])} for c in cast_rows(series, games, Counter())
+    casts = [{k: c[k] for k in KEPT + (TELEPORT if agent == "chamber" else ())} | {"round": str(c["round"])} for c in cast_rows(series, games, Counter())
              if c["agent"] == agent and c["side"] == "defender" and not c["after_round"] and c["x"] is not None
              and (c["game_id"], str(c["round"])) in kept]
     FOLDERS[agent].mkdir(parents=True, exist_ok=True)
@@ -56,17 +64,21 @@ def gather(agent, series):
 
 def load(name, agent="killjoy"):
     """Return an agent's casts, {(game_id, round): facts} and gadget hits of all pro teams on one map, as heatmap.load() does.
-    Killjoy's gadgets and Cypher's trapwires get an estimated spot."""
+    Killjoy's gadgets, Cypher's trapwires and Chamber's Trademark get an estimated spot. Chamber's gadgets do no damage, so instead of
+    gadget hits there are the ult's: {"start": where the player was as the barriers dropped, if the ult was used in the round, "kills"}."""
     casts, rounds = [], {}
     for path in sorted(FOLDERS[agent].glob("*.json")):
         found = json.loads(path.read_text(encoding="utf-8"))
         here = {(game, number): facts for game, number, facts in found["rounds"] if facts["map"] == name and game in current()}
         rounds |= here
         casts += [turned(name, c, *AIM) for c in found["casts"] if (c["game_id"], c["round"]) in here]
-    if agent == "killjoy":
+    if agent != "cypher":
         add_landings(casts, every_match(name), open_floor(name), PLANS[name].BOXES)
     else:
         add_wires(name, casts)
+    if agent == "chamber":
+        return casts, rounds, {k: {"start": facts["ult_start"] and turned(name, facts["ult_start"]),
+                                   "kills": [turned(name, u, ("x", "y"), ("victim_x", "victim_y")) for u in facts["ults"]]} for k, facts in rounds.items()}
     hits = {k: [h | {"at": datetime.fromisoformat(h["at"]), "to": turned(name, h["to"])} for h in facts["hits"]] for k, facts in rounds.items()}
     return casts, rounds, hits
 

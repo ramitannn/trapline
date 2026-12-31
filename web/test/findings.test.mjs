@@ -5,7 +5,8 @@ import { COUNTERS, countersFor } from "../src/lib/counters.js";
 import { lasts, momentOf, whereAt } from "../src/lib/playback.js";
 import { joinDots, killDots, labelPoint, onScreen, reach, siteLetters } from "../src/lib/mapLayout.js";
 import { matching } from "../src/lib/search.js";
-import { resolve, TOOLS, utilityOf } from "../src/lib/tools.js";
+import { isKills, isStarts, resolve, TOOLS, utilityOf } from "../src/lib/tools.js";
+import { notesFor } from "../src/lib/notes.js";
 import { MAX, move, reveal, whole, zoom } from "../src/lib/zoom.js";
 
 // Made-up rounds, never match data: this file is public.
@@ -252,6 +253,36 @@ test("a place is counted on each kind of buy, out of the rounds with the agent",
 test("a gadget's setups are matched round by round, not by how common each is", () => {
   const setups = { areas: [{ name: "A", rounds: rounds(9) }, { name: "B", rounds: [[0, 10], [0, 11], [0, 12]] }, { name: "C", rounds: [[1, 1]] }] };
   assert.deepEqual(setupsWith({ rounds: [[0, 9], [0, 10], [0, 11], [0, 11]] }, setups), [{ name: "B", n: 2 }, { name: "A", n: 1 }]);
+});
+
+test("Chamber's ult is named as such and stays out of the Operator's words", () => {
+  const found = { total: 11, of: 40, areas: [{ name: "X", rounds: [...rounds(11), [0, 1]] }] };
+  assert.equal(headline("ult", "Everyone", found), "Chamber's ult kills come most from X.");
+  assert.equal(headline("ult", "p", { total: 0, areas: [] }), "No ult kills by p in this time.");
+  assert.match(context("ult", "Everyone", found, map), /^12 kills in 11 rounds, out of 40 with Chamber/);
+  assert.equal(evidence("ult", found.areas[0], matches)[0].rounds[0].note, "2 kills");
+  assert.deepEqual(["ult", "kills", "anchor", "start"].map(isKills), [true, true, false, false]);
+  assert.deepEqual(["ultStart", "start", "ult"].map(isStarts), [true, true, false]);
+  assert.equal(headline("ultStart", "Everyone", found), "In rounds where the ult is used, Chamber starts most often at X.");
+  assert.match(context("ultStart", "Everyone", found, map), /^The ult was used in 11 of 40 rounds with Chamber on defence\. .* not where the ult was drawn\.$/);
+});
+
+test("a view with no rounds is not offered", () => {
+  const people = { Everyone: { "Any time": {} } };
+  const both = resolve({ ultStart: people, ult: people }, {});
+  assert.deepEqual([both.mode.view, both.tool.modes.length], ["ultStart", 2]);
+  const { tool, mode } = resolve({ ultStart: people }, { tool: "ult", view: "ult" });
+  assert.deepEqual([mode.view, tool.modes.length], ["ultStart", 1]);
+});
+
+test("the anchor says it is known only from teleports, and the Trademark claims no margin", () => {
+  const found = { total: 12, of: 30, areas: [{ name: "X", rounds: rounds(12) }] };
+  assert.equal(headline("anchor", "Everyone", found), "When Chamber teleports, the anchor is most often in X.");
+  assert.match(context("anchor", "p", found, map), /12 of 30 rounds with Chamber/);
+  const people = { Everyone: { "Any time": {} } };
+  const { tool, mode } = resolve({ tripPlaced: people, trip: people }, {});
+  assert.deepEqual([mode.view, mode.estimated, mode.margin], ["tripPlaced", true, undefined]);
+  assert.ok(notesFor(tool, "tripPlaced", "Everyone", {}, "haven").some((n) => n.includes("nothing in the data can test them")));
 });
 
 test("a replay shows who is alive, who fell, the bomb, and an ability only just after its use", () => {

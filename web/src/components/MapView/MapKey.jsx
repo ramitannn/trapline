@@ -16,7 +16,7 @@ const DRAWN = {
 export default function MapKey({ start, empty, heat, usual, wires, weakWire, weakSpot, sight, watch, tunnels, windows, route, barriers, kills, shots, movedShot, playing, setup, replay }) {
   const marks = [
     [!setup && heat, "key-ramp", "Darker: more rounds"],
-    [kills && !empty, "key-dot", "Operator kill. Bigger: more than one"],
+    [kills && !empty, "key-dot", `${kills}. Bigger: more than one`],
     [!setup && !heat && !kills && !empty, "count", "How many times they started here"],
     [shots, "key-shot", "Point at a kill for the view and the shot. The X is who they hit"],
     [movedShot, "key-moved", "Dotted: this line is less exact"],
