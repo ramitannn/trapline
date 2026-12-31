@@ -1,7 +1,8 @@
 """Abyss floor plan in feed coordinates (cm), redrawn as plain polygons.
 
 Fitted to where players stop against walls in 56 matches. Half of the walls tested fit within about 5 cm. Drawn as the
-map is since late 2025 (it changed between patches 11.07 and 11.09). Matches from before it were played on an older floor.
+map is since late 2025 (it changed between patches 11.07 and 11.09). Matches from before it are left out, see REWORKED in pick.py.
+Checked against the in-game map: the walls lie within about 3 of its pixels, some 35 cm.
 """
 
 # First the outer wall, then the gaps inside it. Fill with the even-odd rule.
@@ -56,6 +57,9 @@ OUTLINE = [
     [(-3520, 1890), (-4670, 1890), (-4695, 1915), (-4695, 2010), (-3595, 2010), (-3595, 2090), (-3505, 2090),
      (-3505, 1915)],
     [(-3520, 2290), (-3595, 2315), (-3595, 2990), (-3570, 3015), (-3490, 2990), (-3490, 2315)],
+    # two narrow ledges over the drop, each behind a building and reached by a jump
+    [(3293, -3925), (4115, -3925), (4115, -3680), (4005, -3680), (4005, -3810), (3293, -3810)],  # A Secret
+    [(-5905, 380), (-5773, 380), (-5773, 1005), (-5905, 1005)],  # B Danger
 ]
 
 # Left, top, right, bottom of the plant areas.
@@ -120,7 +124,21 @@ BOXES = [
 ]
 
 # Thin walls, as lines. Players never cross them.
-WALLS = []
+WALLS = [
+    [(3010, -3810), (4005, -3810), (4005, -3410)],  # the building in front of A Secret
+    [(-5773, 304), (-5008, 304), (-5008, 1082), (-5773, 1082), (-5773, 304)],  # the one in front of B Danger
+]
+
+# Structures at A Site that the in-game map draws like floor. No one stands on them, so they are gaps in OUTLINE.
+BLOCKS = [
+    [(4785, -785), (5575, -785), (5575, -10), (4785, -10)],
+    [(5080, 790), (6055, 790), (6055, 1210), (5080, 1210)],
+]
+
+# Low floor with a higher one over it, traced from where players were recorded at both heights.
+TUNNELS = [
+    [(-5700, -2075), (-4600, -2075), (-4600, -1925), (-5310, -1925), (-5310, -1480), (-5480, -1480), (-5480, -1925), (-5700, -1925)],  # B Tower and its stairs
+]
 
 # Edges between two floor heights, as lines. A player can see and drop over them.
 LEDGES = [
@@ -150,11 +168,11 @@ BARRIERS = [
 
 # The point for each room's label.
 CALLOUTS = {
-    "Defender Spawn": [(650, -5300)], "A Link": [(2450, -2550)], "A Security": [(4600, -3000)],
+    "Defender Spawn": [(650, -5300)], "A Link": [(2450, -2550)], "A Security": [(4600, -3000)], "A Secret": [(3700, -3865)],
     "A Site": [(4750, 350)], "A Tower": [(3100, -150)], "A Vent": [(1700, -350)], "A Main": [(3350, 1750)],
     "A Lobby": [(3050, 3850)], "Mid Top": [(650, -2400)], "Mid Library": [(-300, -400)],
     "Mid Catwalk": [(600, 600)], "Mid Bottom": [(-350, 2000)], "Mid Bend": [(-1700, 1200)],
-    "B Link": [(-2400, -1000)], "B Tower": [(-3000, -2700)], "B Site": [(-4350, -750)], "B Main": [(-4600, 700)],
+    "B Link": [(-2400, -1000)], "B Tower": [(-3000, -2700)], "B Site": [(-4350, -750)], "B Main": [(-4600, 700)], "B Danger": [(-5840, 690)],
     "B Nest": [(-4450, 2150)], "B Lobby": [(-2750, 4050)], "Attacker Spawn": [(850, 5000)]
 }
 

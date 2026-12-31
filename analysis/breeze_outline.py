@@ -97,6 +97,11 @@ BOXES = [
 # Thin walls, as lines. Players never cross them.
 WALLS = []
 
+# Low floor with a higher one over it, traced from where players were recorded at both heights.
+TUNNELS = [
+    [(3650, -8795), (4180, -8795), (4180, -8355), (3650, -8355)],  # A Bridge
+]
+
 # Edges between two floor heights, as lines. A player can see and drop over them.
 LEDGES = [
     [(5555, -5690), (6350, -5690)],

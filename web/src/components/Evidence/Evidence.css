@@ -7,13 +7,33 @@
   list-style: none;
 }
 .evidence li {
-  margin-top: 0.875rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
 }
 .evidence h3 {
   font: 600 1rem/1.35 var(--font);
 }
 .evidence small {
-  margin-left: 0.25rem;
-  font-weight: 400;
+  font-size: 0.875rem;
   color: var(--soft);
+}
+.evidence .round {
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0.125rem 0;
+  padding: 0 0.375rem;
+  border: 1px solid var(--control);
+  border-radius: var(--tile);
+  background: var(--page);
+  font-weight: 600;
+  color: var(--blue);
+}
+.evidence .round:hover {
+  background: var(--hover);
+}
+.evidence .round[aria-pressed="true"] {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--page);
 }

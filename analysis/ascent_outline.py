@@ -109,6 +109,12 @@ WALLS = [
     [(-2280, -6825), (-2700, -6825)],
 ]
 
+# Low floor with a higher one over it, traced from where players were recorded at both heights.
+TUNNELS = [
+    # A Hell, under A Rafters: open to A Site on the left, with a corner on the right behind a piece of wall. No low spot is recorded right of it
+    [(5525, -8380), (6680, -8380), (6680, -7925), (6375, -7925), (6375, -7840), (5810, -7840), (5750, -7930), (5750, -8125), (5525, -8125)],
+]
+
 # Edges between two floor heights, as lines. A player can see and drop over them.
 LEDGES = [
     [(7085, -7835), (5810, -7835)],

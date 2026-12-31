@@ -19,7 +19,7 @@
   --sky: #00aeef; /* on charcoal only: too pale for text on white */
 
   /* anything chosen or clickable */
-  --blue: #1d76bb;
+  --blue: #1a6aa8; /* 5 to 1 on --hover, so a chosen row stays easy to read */
 
   /* map */
   --site: rgb(42 74 94 / 0.13); /* plant areas: see-through, so they show on white and on a coloured room */
@@ -31,6 +31,7 @@
   --box: rgb(42 42 42 / 0.32); /* boxes and ledges: see-through, so it shows on white and on heat */
   --tunnel: rgb(42 42 42 / 0.07); /* a passage under the floor */
   --barrier: #1d76bb;
+  --route: #3b8f82; /* teleporters and ziplines */
 
   /* evidence: one hue, light to dark means fewer to more rounds. lib/heat.js holds the same steps */
   --heat: #c4583a;

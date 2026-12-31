@@ -15,7 +15,7 @@ FLYQUEST_RED = "52324"
 # Split in series 2934546: the lobby was remade at half time. The feed cancels the first half, then restarts
 # with a fake round 1, so its rounds 2 to 12 are really 13 to 23. Checked against vlr.gg/669914.
 WEAPONS = ("operator", "odin", "marshal", "ares", "outlaw")  # the guns that hold an angle
-GADGETS = {"turret", "nanoswarm"}  # the Killjoy gadgets that do damage, as the feed names them
+GADGETS = {"turret", "nanoswarm", "trapwire"}  # the gadgets that do damage, as the feed names them
 REMADE_MAP = "047b135b-e4a5-471f-911b-ff5195017a2d"
 
 
@@ -32,12 +32,18 @@ def read_rounds(series):
         at = datetime.fromisoformat(env["occurredAt"])
         for event in env["events"]:
             kind = event["type"]
+            for g in (event.get("seriesState") or {}).get("games") or []:  # every event carries where everyone was, so follow the Operators
+                now = games.get(g["id"], [{}])[-1]
+                if now.get("live") and not now["won"] and at > now["live"]:
+                    holding = {p["player_id"] for p in now["operators"]}
+                    for p in (p for t in g.get("teams", []) for p in t.get("players", []) if p["id"] in holding and p.get("position")):
+                        now["tracks"].setdefault(p["id"], []).append((at, p["position"]["x"], p["position"]["y"]))
             if kind == "series-!started-game":
                 games.pop(event["target"]["id"], None)
             elif kind == "game-started-round":
                 games.setdefault(event["actor"]["id"], []).append(
                     {"id": event["target"]["id"], "start": at, "live": None, "won": None, "planted": None,
-                     "void": False, "operators": [], "kills": [], "hits": []}
+                     "void": False, "operators": [], "tracks": {}, "kills": [], "hits": []}
                     | snapshot(event, event["actor"]["id"], event["target"]["id"]))
             elif kind == "game-!started-round":
                 attempts = [r for r in games[event["actor"]["id"]] if r["id"] == event["target"]["id"]]
@@ -45,7 +51,10 @@ def read_rounds(series):
             elif kind == "round-ended-freezetime":
                 game_id = event["seriesStateDelta"]["games"][0]["id"]
                 current = [r for r in games[game_id] if r["id"] == event["actor"]["id"]][-1]
+                kept = {i: p["weapons"] for i, p in current["players"].items()}  # as the buy phase opened, so saved from the round before
                 current |= {"live": at} | snapshot(event, game_id, current["id"])
+                for i, p in current["players"].items():
+                    p["saved"] = [w for w in p["weapons"] if w in kept.get(i, [])]
                 current["operators"] = [p for p in current["players"].values() if p["operator"]]
             elif kind in ("team-won-round", "team-!won-round"):
                 game_id = event["seriesStateDelta"]["games"][0]["id"]
@@ -139,7 +148,7 @@ def operator_rows(series, games):
         for rnd in rounds:
             for player in rnd["operators"] if not rnd["void"] else []:
                 yield {"series": series, "game_id": game_id, "map": rnd["map"], "round": rnd["number"],
-                       **who(player), "x": player["position"].get("x"), "y": player["position"].get("y")}
+                       **who(player), "saved": "operator" in player["saved"], "x": player["position"].get("x"), "y": player["position"].get("y")}
 
 
 def operator_kill_rows(series, games):

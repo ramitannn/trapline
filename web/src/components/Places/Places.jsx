@@ -1,13 +1,17 @@
 import { WEAK, distinct, percent } from "../../lib/findings.js";
+import { isSetup } from "../../lib/tools.js";
 import "./Places.css";
 
-// The map's numbers as a list, most rounds first.
+// The map's numbers as a list, most rounds first. Folded until a coach asks for it.
 export default function Places({ mode, found, picked, onPick }) {
   if (!found.areas.length) return null;
   const share = (n) => `${(100 * n) / found.total}%`;
   return (
-    <section className={mode.view === "setup" ? "places setup" : "places"}>
-      <h2>{mode.view === "setup" ? "Setups, by where they stood" : mode.view === "landing" ? "Where it probably landed" : mode.view === "placed" || mode.view === "alarmbotPlaced" ? "Where it probably sits" : "Where they stood"}</h2>
+    <details className={isSetup(mode.view) ? "fold places setup" : "fold places"}>
+      <summary>
+        <h2>{isSetup(mode.view) ? "Setups, by where they stood" : mode.view === "landing" ? "Where it probably landed" : ["placed", "alarmbotPlaced", "wire"].includes(mode.view) ? "Where it probably sits" : "Where they stood"}</h2>
+        <small>See all {found.areas.length}</small>
+      </summary>
       <ul>
         {found.areas.map((a) => {
           const n = distinct(a.rounds);
@@ -27,6 +31,6 @@ export default function Places({ mode, found, picked, onPick }) {
           );
         })}
       </ul>
-    </section>
+    </details>
   );
 }
