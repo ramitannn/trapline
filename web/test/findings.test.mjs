@@ -113,6 +113,47 @@ test("a choice the map does not have falls back to one it has", () => {
   assert.deepEqual([now.tool.id, now.mode.view, now.player, now.time], ["operator", "start", "someone", "Any time"]);
 });
 
+test("Arc Rose is shown by where the player stood when it flashed, in the round and not before it", () => {
+  const found = { total: 20, areas: [{ name: "X", rounds: Array.from({ length: 12 }, (_, i) => [0, i + 1]) }, { name: "Y", rounds: [[0, 1], [0, 13]] }] };
+  const { tool, mode } = resolve({ rose: { Everyone: { "Any time": found } } }, {});
+  assert.equal(headline(mode.view, "Everyone", found), "Vyse sets off Arc Rose most often from X.");
+  assert.match(context(mode.view, "Everyone", found, {}), /^Used in 13 of 20 rounds with Vyse on defence\./);
+  const notes = notesFor(tool, mode.view, "Everyone", {}, "lotus");
+  assert.match(notes[0], /not where the rose was/);
+  assert.ok(!notes.some((note) => note.startsWith("Only the time before the barriers drop")));
+});
+
+test("a player with a number for a name does not come before everyone", () => {
+  const found = { total: 1, areas: [] };
+  const now = resolve({ shear: { Everyone: { "Any time": found }, 332: { "Any time": found } } }, {});
+  assert.equal(now.player, "Everyone");
+});
+
+test("Vyse's Shear and Razorvine show where the player stood without a whole setup note", () => {
+  const found = { total: 6, areas: [] };
+  const people = { Everyone: { "Any time": found } };
+  const both = resolve({ shear: people, shearPlaced: people, razorvine: people, vines: people }, {});
+  assert.deepEqual(both.tools.map((t) => t.modes[0].view), ["shearPlaced", "vines"]); // the estimate opens first
+  const estimated = both.tools.map((t) => notesFor(t, t.modes[0].view, "Everyone", {}, "lotus")[0]);
+  assert.match(estimated[0], /^Shear walls are estimated: each is drawn across the doorway .* nothing in the data can test them/);
+  assert.match(estimated[1], /^Landing spots are estimated/);
+  const often = { total: 20, areas: [{ name: "X", rounds: Array.from({ length: 12 }, (_, i) => [0, i + 1]) }] };
+  assert.equal(headline("shearPlaced", "Everyone", often), "Vyse's Shear is most often in X.");
+  assert.equal(headline("vines", "Everyone", often), "Vyse's Razorvine lands in X most of the time.");
+  const now = resolve({ shear: people, razorvine: people }, {});
+  assert.deepEqual(now.tools.map(({ id, agent, modes }) => [id, agent, modes.map(({ name }) => name)]), [
+    ["shear", "Vyse", ["Where they stood"]], ["razorvine", "Vyse", ["Where they stood"]],
+  ]);
+  const notes = Object.fromEntries(now.tools.map((tool) => [tool.id, notesFor(tool, tool.modes[0].view, "Everyone", {}, "lotus")]));
+  assert.ok(Object.values(notes).every((list) => list.includes("Spots show where the player stood, not where the ability landed.")));
+  assert.ok(notes.shear[0].startsWith("Spots show where the player stood")); // the first note is the one always shown
+  assert.ok(notes.shear.includes("The data does not record when the Shear goes off, so its effect has to be checked on video."));
+  assert.ok(!notes.shear.some((note) => note.includes("two Razorvines")));
+  assert.ok(notes.razorvine.includes("Vyse has two Razorvines, so one round can count in two places."));
+  const chamber = notesFor(TOOLS.find((tool) => tool.id === "trip"), "trip", "Everyone", {}, "lotus");
+  assert.ok([...Object.values(notes).flat(), ...chamber].every((note) => !note.startsWith("Same rounds, whole setup:")));
+});
+
 test("the map zooms at the pointer, cannot be dragged out of sight and only jumps to a room out of view", () => {
   const box = [-100, -200, 400, 200];
   const near = zoom(box, whole(box), 2, [0, -150]);

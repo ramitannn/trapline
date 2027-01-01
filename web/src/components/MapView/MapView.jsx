@@ -180,7 +180,7 @@ export default function MapView({ id, plan, grid, view, within, many, found, pic
             );
           })}
           {wires.map((u) => (
-            <g key={u.wire} className={["spot wire", u === spot && "aimed", u.rounds < WEAK && "weak"].filter(Boolean).join(" ")} style={{ "--wide": 38 + 37 * Math.sqrt(u.rounds / busiest) }} role="button" tabIndex={0} aria-pressed={u === spot} aria-label={`Likely wire in ${u.room}, ${u.rounds} rounds`} onPointerEnter={() => onAim(u)} onFocus={() => onAim(u)} onClick={() => onAim(u)}>
+            <g key={u.wire} className={["spot wire", u === spot && "aimed", u.rounds < WEAK && "weak"].filter(Boolean).join(" ")} style={{ "--wide": 38 + 37 * Math.sqrt(u.rounds / busiest) }} role="button" tabIndex={0} aria-pressed={u === spot} aria-label={`Likely ${utilityOf(view)} in ${u.room}, ${u.rounds} rounds`} onPointerEnter={() => onAim(u)} onFocus={() => onAim(u)} onClick={() => onAim(u)}>
               {["hit", "edge", "thread"].map((part) => <path key={part} className={part} d={line(u.wire)} />)}
               {u.wire.map((end) => <circle key={end} transform={still(end)} r="70" />)}
             </g>
@@ -214,7 +214,7 @@ export default function MapView({ id, plan, grid, view, within, many, found, pic
       </div>
       {replay && <Playback time={time ?? 0} end={Math.ceil(replay.round.end)} title={replay.title} speed={2} going={`${alive(true)} against ${alive(false)} alive${now.plant ? ", bomb planted" : ""}.`} last={{ name: "Close replay", act: onClose }} onTime={setTime} />}
       {found.tracks?.length > 0 && <Playback time={time} end={lasts(found)} speed={4} last={{ name: "All kills", on: time === null, act: () => setTime(null) }} going={`${players.length} of ${found.tracks.length} Operator players still alive in their round.`} onTime={setTime} />}
-      <MapKey replay={!!replay} start={startOn(id)} empty={!found.areas.length} heat={!!heat} usual={spots.some((u) => !u.wire)} wires={wires.some((u) => u.rounds >= WEAK)} weakWire={wires.some((u) => u.rounds < WEAK)} weakSpot={spots.some((u) => !u.wire && u.rounds < WEAK)} sight={spot?.sees?.length > 0} watch={starts.some((d) => d[3].view)} playing={players.length > 0} tunnels={plan.tunnels?.length > 0} windows={plan.windows?.length > 0} route={plan.routes?.length > 0 && routeName(id)} barriers={plan.barriers.length > 0} kills={isKills(view) && (view === "ult" ? "Kill with Chamber's ult" : "Operator kill")} shots={kills.length > 0} movedShot={whole.some((s) => s[5] === null || s[5] > MOVED)} setup={setupMode} />
+      <MapKey replay={!!replay} start={startOn(id)} empty={!found.areas.length} heat={!!heat} usual={spots.some((u) => !u.wire)} wires={wires.some((u) => u.rounds >= WEAK)} wireName={utilityOf(view)} weakWire={wires.some((u) => u.rounds < WEAK)} weakSpot={spots.some((u) => !u.wire && u.rounds < WEAK)} sight={spot?.sees?.length > 0} watch={starts.some((d) => d[3].view)} playing={players.length > 0} tunnels={plan.tunnels?.length > 0} windows={plan.windows?.length > 0} route={plan.routes?.length > 0 && routeName(id)} barriers={plan.barriers.length > 0} kills={isKills(view) && (view === "ult" ? "Kill with Chamber's ult" : "Operator kill")} shots={kills.length > 0} movedShot={whole.some((s) => s[5] === null || s[5] > MOVED)} setup={setupMode} />
     </section>
   );
 }

@@ -1,7 +1,7 @@
 """Write web/public/data/scouting.json, FlyQuest Red's findings with the rounds behind them, and data/pros/<map>.json, the same
-findings for every pro team's Killjoy, Cypher and Chamber together, and data/teams/<team id>.json, the same findings for one pro team's latest season.
+findings for every pro team's Killjoy, Cypher, Chamber and Vyse together, and data/teams/<team id>.json, the same findings for one pro team's latest season.
 
-Needs `python analysis/parse_match.py all`, `python analysis/pros.py`, `python analysis/pros.py cypher`, `python analysis/pros.py chamber`, `python analysis/weapons.py` and `python analysis/heights.py` first. The files hold round lists, so git ignores
+Needs `python analysis/parse_match.py all`, `python analysis/pros.py`, `python analysis/pros.py cypher`, `python analysis/pros.py chamber`, `python analysis/pros.py vyse`, `python analysis/weapons.py` and `python analysis/heights.py` first. The files hold round lists, so git ignores
 them, and the website must sit behind a password when hosted.
 """
 import base64
@@ -19,6 +19,7 @@ from angles import FOLDER as WEAPONS, WIDE, held
 from callouts import CALLOUTS, PLANS, ROOMS, area as area_on, inside, turn, turned
 from facing import CONE, PLAYER_SIGHT, bearing, blocked, clear_shot, facing, places, rivals, view as turret_view
 from heatmap import GRID, LANDING_BLUR, effects, heat, last_casts, load as load_killjoy, open_floor, rounds_at, usual_spots, spread
+from landing import CURVES
 from operator_profile import BUCKETS, bucket, load as load_operator, rounds_by, spot
 from parse_match import FLYQUEST_RED, OUT
 from pick import rows
@@ -32,19 +33,24 @@ KINDS = (None, *BUYS)  # None is all rounds
 KILLJOY_MAPS = ("haven", "ascent", "pearl")  # FlyQuest Red ran no Killjoy on the others in 2026
 CYPHER_MAPS = ("fracture",)  # the same for Cypher
 CHAMBER_MAPS = ("breeze", "fracture")  # and for Chamber
+VYSE_MAPS = ("lotus",)
 # defence rounds of every pro team, checked on each run
 PRO_ROUNDS = {
     "killjoy": {"haven": 2309, "icebox": 2308, "pearl": 972, "ascent": 1016, "lotus": 418, "fracture": 84, "split": 25, "abyss": 18, "bind": 12},
     "cypher": {"haven": 5580, "sunset": 2059, "ascent": 1312, "fracture": 1103, "lotus": 894, "split": 759, "pearl": 136, "abyss": 64,
                "corrode": 198, "bind": 168, "breeze": 60, "summit": 12},
     "chamber": {"lotus": 906, "haven": 512, "corrode": 477, "pearl": 458, "bind": 412, "ascent": 387, "split": 322, "fracture": 263, "breeze": 246,
-                "sunset": 186, "abyss": 130, "icebox": 57, "summit": 19}}
+                "sunset": 186, "abyss": 130, "icebox": 57, "summit": 19},
+    "vyse": {"lotus": 3712, "ascent": 1355, "corrode": 560, "split": 487, "sunset": 408, "bind": 390, "haven": 363,
+             "fracture": 336, "pearl": 191, "icebox": 51, "abyss": 16, "breeze": 12}}
 # (view, ability, whether it shows the estimated landing instead of where the player stood)
 GADGETS = {
     "killjoy": (("turret", "turret", False), ("placed", "turret", True), ("alarmbot", "alarmbot", False), ("alarmbotPlaced", "alarmbot", True),
                 ("nanoswarm", "nanoswarm", False), ("landing", "nanoswarm", True)),
     "cypher": (("wire", "trapwire", True), ("trapwire", "trapwire", False), ("spycam", "spycam", False), ("cage", "cyber-cage", False)),
-    "chamber": (("tripPlaced", "trademark", True), ("trip", "trademark", False), ("anchor", "rendezvous", True))}
+    "chamber": (("tripPlaced", "trademark", True), ("trip", "trademark", False), ("anchor", "rendezvous", True)),
+    "vyse": (("shearPlaced", "shear", True), ("shear", "shear", False), ("vines", "razorvine", True), ("razorvine", "razorvine", False),
+             ("rose", "arc-rose", False))}
 PROS_LEAST = 20  # rounds a pro needs to be listed by name. Everyone counts in the total.
 SHOWN = ("series", "opponent", "date", "turretDamage", "buys")
 PATH = pathlib.Path("web/public/data/scouting.json")
@@ -209,7 +215,7 @@ def gadget_views(agent, map_name, matches, data, only=None, names=None, share=0,
         at = ("land_x", "land_y") if landed else ("x", "y")
         areas = {p: [(by_game[g], int(n)) for g, n in r] for p, r in rounds_at(rows, ability, room_at, at).items()}
         spots = rounds_at(rows, ability, lambda x, y: (x, y), at)
-        wires = landed and ability == "trapwire"
+        wires = landed and ability in ("trapwire", "shear")
         shared = {}
         for key, placed in last_casts(rows, ability).items() if wires else ():
             for c in (c for c in placed if "wire" in c):  # a wire is a line, so its heat runs along it, on the player's side of a door
@@ -224,13 +230,13 @@ def gadget_views(agent, map_name, matches, data, only=None, names=None, share=0,
             shared = {}
             for (x, y), r in lines.items():
                 shared.setdefault((x // 50 * 50 + 25, y // 50 * 50 + 25), []).extend(r)
-        wide = [LANDING_BLUR] if landed and ability == "nanoswarm" else []
+        wide = [LANDING_BLUR] if landed and ability in CURVES else []
         found = group(len(kept), areas) | ({"heat": picture(heat(shared, floor, *wide))} if shared else {})
-        if ability == "trademark":
-            found["every"] = round_refs(kept)  # Chamber has no whole setup, which is what the page counts buys from
+        if ability in ("trademark", "shear", "razorvine", "arc-rose"):
+            found["every"] = round_refs(kept)  # These agents have no whole setup, which is what the page counts buys from
         if ability == "rendezvous":  # known only from a teleport, so it is out of those rounds, and `of` is all with Chamber
             found |= {"total": len({r for found_at in spots.values() for r in found_at}), "of": len(kept)}
-        if landed and ability != "nanoswarm":
+        if landed and ability not in CURVES:
             found["usual"] = [] if wires else usual_spots(spots, room_at, max(5, share * len(kept)), partial(inside, PLANS[map_name].OUTLINE))
             for u in found["usual"]:
                 x, y = u["at"]
@@ -255,9 +261,9 @@ def gadget_views(agent, map_name, matches, data, only=None, names=None, share=0,
             if ability != "rendezvous":
                 found["unknown"] = Counter(room_at(float(c["x"]), float(c["y"]))
                                            for r, (c, *_) in last_casts(rows, ability).items() if r not in known).most_common()
-        if ability not in ("nanoswarm", "cyber-cage", "rendezvous"):  # those are thrown all round long
+        if ability not in ("nanoswarm", "cyber-cage", "rendezvous", "arc-rose"):  # those are thrown all round long
             found["later"] = Counter(placed_later(rows, ability, room_at).values()).most_common()
-        if ability in ("turret", "nanoswarm"):  # trapwires do damage too, but the feed does not say which wire did it
+        if ability == "turret" or ability in CURVES:  # trapwires do damage too, but the feed does not say which wire did it
             for a in found["areas"]:
                 a["hits"] = [[by_game[c["game_id"]], int(c["round"]), round(live), damage]
                              for c, live, damage, _ in effects(rows, hits, ability)
@@ -271,6 +277,8 @@ def gadget_views(agent, map_name, matches, data, only=None, names=None, share=0,
     views = {}
     for view, ability, landed in GADGETS[agent]:
         views[view] = {p: {ANY_TIME: gadget_group(ability, p, landed)} for p in [EVERYONE, *names]}
+    if agent == "vyse":
+        return views
     if agent == "chamber":
         def ult_group(player, spots_of):
             kept = [k for k, (name, _) in rounds.items() if player in (EVERYONE, name)]
@@ -564,6 +572,7 @@ def own(name, split, defence):
     killjoy = load_killjoy(name) if name in KILLJOY_MAPS else None
     cypher = part(load_pros(name, "cypher"), FLYQUEST_RED, matches) if name in CYPHER_MAPS else None
     chamber = part(load_pros(name, "chamber"), FLYQUEST_RED, matches) if name in CHAMBER_MAPS else None
+    vyse = part(load_pros(name, "vyse"), FLYQUEST_RED, matches) if name in VYSE_MAPS else None
     starts, kills = ([r for r in load_operator(kind, "defender") if r["map"] == name] for kind in ("operators", "operator_kills"))
     kills = [k for k in kills if k["after_round"] == "False"]
     tracks = {(s["game_id"], str(s["round"]), s["player_id"]): {k: s.get(k) for k in ("until", "track")} for series in {m["series"] for m in matches}
@@ -571,7 +580,8 @@ def own(name, split, defence):
     starts = [r | tracks.get((r["game_id"], r["round"], r["player_id"]), {}) for r in starts]
     views = lambda kept: ((gadget_views("killjoy", name, matches, killjoy, kept) if killjoy else {})
                           | (gadget_views("cypher", name, matches, cypher, kept) if cypher else {})
-                          | (gadget_views("chamber", name, matches, chamber, kept) if chamber else {}) | operator_views(name, matches, starts, kills, kept))
+                          | (gadget_views("chamber", name, matches, chamber, kept) if chamber else {})
+                          | (gadget_views("vyse", name, matches, vyse, kept) if vyse else {}) | operator_views(name, matches, starts, kills, kept))
     return {
         "defence": sum(r["map"] == name for r in load_operator("rounds", "defender")),
         **{kind: {"defence": defence[kind][name], "views": views(split[kind])} for kind in BUYS},
@@ -642,6 +652,15 @@ def check(data, defence):
         ults["rounds"] += chamber["ult"]["total"]
         ults["kills"] += sum(len(a["shots"]) for a in chamber["ult"]["areas"])
     assert (ults["used"], ults["rounds"], ults["kills"]) == (4, 3, 4)
+    vyse = {v: data["maps"]["lotus"]["views"][v][EVERYONE][ANY_TIME] for v in ("shear", "razorvine", "shearPlaced", "vines")}
+    assert all(v["total"] == len(v["every"]) == 7 for v in vyse.values())
+    assert all(len({tuple(r) for a in v["areas"] for r in a["rounds"]}) + sum(n for _, n in v.get("unknown", [])) == 6 for v in vyse.values())
+    assert areas(vyse["shear"]) == {"A Stairs": 4, "B Upper": 1, "Defender Spawn": 1}
+    assert areas(vyse["razorvine"]) == {"A Stairs": 4, "B Upper": 1, "Defender Spawn": 1, "A Site": 1, "B Site": 1}
+    rose = data["maps"]["lotus"]["views"]["rose"][EVERYONE][ANY_TIME]
+    assert rose["total"] == 7 and areas(rose) == {"A Top": 1, "C Hall": 1, "C Link": 1, "C Bend": 1, "A Stairs": 1, "C Site": 1}
+    assert all(data["maps"]["lotus"]["views"][view]["melya"][ANY_TIME]["total"] == 7 for view in vyse)
+    assert all("later" in finding for finding in vyse.values())
     haven, split = data["maps"]["haven"], data["maps"]["split"]
     assert (haven["defence"], split["defence"]) == (100, 90)
     # most checks read the finding for any time

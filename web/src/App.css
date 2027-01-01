@@ -140,10 +140,22 @@
     z-index: 1; /* its menus open over the map */
     align-self: start;
     flex-direction: column;
-    gap: 0.625rem; /* the longest list, two agents of the pros, must fit beside the map */
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    max-height: 100%; /* never over the notes below */
   }
+  /* If the agents do not fit, only their list scrolls: a menu inside a scrolling box would be cut off */
   .kind {
-    flex: none;
+    flex: 0 1 auto;
+    min-height: 6rem;
+    padding-top: 0;
+    margin-inline: -0.625rem; /* room for the rows, which are wider than their names */
+    padding-inline: 0.625rem;
+    overflow-y: auto;
+  }
+  .kind summary,
+  .filters .kind .choice button {
+    min-height: 2.25rem;
   }
   .filters .choice:not(.menu) > div {
     display: grid;

@@ -11,7 +11,7 @@ from functools import cache, partial
 from heapq import heappop, heappush
 
 from callouts import PLANS, area, turned
-from landing import bursts, centre, floor_heights, land
+from landing import CURVES, bursts, centre, floor_heights, land
 from parse_match import DATA, FLYQUEST_RED, OUT, envelopes, read_rounds
 from pick import maps, rows
 
@@ -26,7 +26,7 @@ EYE = 170  # aim height above the floor, in cm. Fitted, with REACH, to 20 gadget
 # 13 m, with 304 between 12 and 13 m, 66 in the next metre and 11 in the one after. Not checked on video.
 REACH = {"turret": 450, "alarmbot": 1000, "trademark": 1300}
 AIM = ("x", "y"), ("view_x", "view_y"), ("to_x", "to_y")  # the last is where a teleport ended
-KEEP = {"turret": 1, "alarmbot": 1, "nanoswarm": 2, "trapwire": 2, "spycam": 1, "cyber-cage": 2, "trademark": 1}  # how many can be out at once
+KEEP = {"turret": 1, "alarmbot": 1, "nanoswarm": 2, "trapwire": 2, "spycam": 1, "cyber-cage": 2, "trademark": 1, "shear": 1, "razorvine": 2}  # how many can be out at once
 
 
 @cache
@@ -133,9 +133,18 @@ def first_teleports(casts):
 
 
 def last_casts(casts, ability):
-    """Return {(game_id, round): [cast, ...]}, the last placements of each buy phase."""
+    """Return {(game_id, round): [cast, ...]}, the last placements of each buy phase. For Arc Rose, every use in the round.
+
+    The feed never has an Arc Rose before the barriers drop, in 7,881 rounds, and players aim at walls from 0 to 50 m away when it is used.
+    So it is taken to record the flash, not the rose being put down."""
     if ability == "rendezvous":
         return first_teleports(casts)
+    if ability == "arc-rose":
+        used = {}
+        for c in casts:
+            if c["ability"] == ability and float(c["seconds"]) >= 0 and c["x"]:
+                used.setdefault((c["game_id"], c["round"]), []).append(c)
+        return used
     by_round = {}
     for c in sorted(casts, key=lambda c: c["occurred_at"]):
         if c["ability"] == ability and float(c["seconds"]) < 0 and c["x"]:
@@ -239,8 +248,8 @@ def add_landings(casts, everyone, floor, boxes):
     """Give every cast an estimated spot, land_x and land_y. A gadget placed by hand and aimed up with no box ahead gets none."""
     height = floor_heights(everyone)
     for c in casts:
-        if c["ability"] == "nanoswarm":
-            x, y = land(c, height)
+        if c["ability"] in CURVES:
+            x, y = land(c, height, CURVES[c["ability"]])
             if (int(x // GRID), int(y // GRID)) not in floor:
                 col, row = min(floor, key=lambda f: math.dist(((f[0] + .5) * GRID, (f[1] + .5) * GRID), (x, y)))
                 x, y = (col + .5) * GRID, (row + .5) * GRID
@@ -259,11 +268,11 @@ def effects(casts, hits, ability):
             everything.setdefault((c["game_id"], c["round"]), []).append(c)
     for key, found in placed.items():
         mine = [h for h in hits.get(key, []) if h["gadget"] == ability]
-        for burst in bursts(mine) if ability == "nanoswarm" else [mine] if mine else []:
+        for burst in bursts(mine) if ability in CURVES else [mine] if mine else []:
             before = sorted((c for c in everything[key] if datetime.fromisoformat(c["occurred_at"]) < burst[0]["at"]),
                             key=lambda c: c["occurred_at"])[-KEEP[ability]:]
             at = centre(burst)
-            # with two swarms out, the one that landed nearer did it
+            # with two out, the one that landed nearer did it
             cast = min(before, key=lambda c: math.dist(at, (c["land_x"], c["land_y"])) if at and "land_x" in c else 0, default=None)
             if cast in found:  # one placed again after the barriers drop is not part of the setup
                 out.append((cast, burst[0]["live"], sum(h["damage"] for h in burst), len({h["victim"] for h in burst})))
