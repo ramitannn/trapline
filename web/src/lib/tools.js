@@ -118,13 +118,14 @@ export const utilityOf = (view) => TOOLS.find((t) => t.agent && t.modes.some((m)
 export const toolsOn = (views) => TOOLS.map((t) => ({ ...t, modes: t.modes.filter((m) => views[m.view]) })).filter((t) => t.modes.length);
 
 // Turn what was asked for into something this map has. A player or time that does not exist here falls back
-// to the first one, so switching map or tool never leaves the page empty.
+// to everyone or the first one, so switching map or tool never leaves the page empty. Everyone is asked for by name,
+// as JavaScript lists a player called "332" before any other key.
 export function resolve(views, asked) {
   const tools = toolsOn(views);
   const tool = tools.find((t) => t.id === asked.tool) || tools[0];
   const mode = tool.modes.find((m) => m.view === asked.view) || tool.modes[0];
   const people = views[mode.view];
-  const player = people[asked.player] ? asked.player : Object.keys(people)[0];
+  const player = [asked.player, EVERYONE].find((p) => people[p]) || Object.keys(people)[0];
   const times = people[player];
   const time = times[asked.time] ? asked.time : ANY_TIME;
   return { tools, tool, mode, people, player, times, time, found: times[time] };

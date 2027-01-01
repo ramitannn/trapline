@@ -113,6 +113,12 @@ test("a choice the map does not have falls back to one it has", () => {
   assert.deepEqual([now.tool.id, now.mode.view, now.player, now.time], ["operator", "start", "someone", "Any time"]);
 });
 
+test("a player with a number for a name does not come before everyone", () => {
+  const found = { total: 1, areas: [] };
+  const now = resolve({ shear: { Everyone: { "Any time": found }, 332: { "Any time": found } } }, {});
+  assert.equal(now.player, "Everyone");
+});
+
 test("Vyse's Shear and Razorvine show where the player stood without a whole setup note", () => {
   const found = { total: 6, areas: [] };
   const people = { Everyone: { "Any time": found } };
