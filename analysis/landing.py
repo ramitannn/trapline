@@ -1,12 +1,15 @@
-"""Estimate where a nanoswarm lands, from where Killjoy stood and aimed.
+"""Estimate where a nanoswarm or a Razorvine lands, from where the player stood and aimed.
 
 The feed never records a landing spot. It does record who a swarm hurt and where they were, so the throw curve
 is fitted to those hits. `python analysis/landing.py` refits it and prints the error on hits left out of the fit.
-Needs `python analysis/parse_match.py all` first.
+Needs `python analysis/parse_match.py all` first. `python analysis/landing.py razorvine` does the same for Razorvine, on every pro
+match, and needs `python analysis/pros.py vyse`.
 """
 import csv
 import math
+import random
 import statistics
+import sys
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
@@ -16,6 +19,9 @@ from parse_match import OUT, read_rounds
 from pick import maps
 
 CURVE = (6000, 9, 180)  # speed squared over gravity (cm), extra upward degrees, height above the floor (cm)
+# Razorvine's was fitted to 350 hits from half of the matches. On 523 hits from the other half the miss is 4.7 m in the middle case, against
+# 8.2 m from where the player stood. Stopping the throw at walls gained 0.1 m, so it is left out.
+CURVES = {"nanoswarm": CURVE, "razorvine": (8000, 5, 170)}
 TILE = 300  # floor height is read per 3 m tile, in cm
 
 
@@ -112,6 +118,38 @@ def fit():
                   f"{sum(v <= 5 for v in e)} of {len(e)} within 5 m, {sum(v <= 8 for v in e)} within 8 m")
 
 
+def fit_vines():
+    """Fit Razorvine's curve on half of the matches and print the miss on the other half."""
+    from callouts import PLANS
+    from heatmap import every_match
+    from pros import read
+    heights, found = {}, []
+    for name in PLANS:
+        casts, _, hits = read(name, "vyse")
+        heights[name] = floor_heights(every_match(name)) if casts else None
+        thrown = defaultdict(list)
+        for c in sorted(casts, key=lambda c: c["occurred_at"]):
+            if c["ability"] == "razorvine":
+                thrown[c["game_id"], c["round"]].append(c)
+        for key, mine in hits.items():
+            for b in bursts([h for h in mine if h["to"]]):
+                could = [c for c in thrown[key] if datetime.fromisoformat(c["occurred_at"]) < b[0]["at"]][-2:]
+                if could and all(c["seconds"] < 0 for c in could):
+                    found.append((name, key[0], centre(b), could))
+    games = sorted({game for _, game, _, _ in found})
+    random.Random(1).shuffle(games)
+    seen = set(games[::2])
+    learn, test = [f for f in found if f[1] in seen], [f for f in found if f[1] not in seen]
+    random.Random(2).shuffle(learn)
+    miss = lambda rows, curve: [min(math.dist(at, land(c, heights[m], curve)) for c in could) / 100 for m, _, at, could in rows]
+    best = min(product((4000, 6000, 8000, 10000), (0, 5, 10), (120, 170)), key=lambda k: statistics.mean(min(e, 12) for e in miss(learn[:350], k)))
+    print("best curve", best, "in use", CURVES["razorvine"])
+    for label, e in (("where the player stood", [min(math.dist(at, (c["x"], c["y"])) for c in could) / 100 for _, _, at, could in test]),
+                     ("estimated landing", miss(test, CURVES["razorvine"]))):
+        print(f"unseen matches, {label}: median miss {statistics.median(e):.1f} m, {sum(v <= 5 for v in e)} of {len(e)} within 5 m, {sum(v <= 8 for v in e)} within 8 m, "
+              f"RMSE {math.sqrt(statistics.mean(v * v for v in e)):.1f} m, maximum {max(e):.1f} m")
+
+
 def check():
     level = lambda x, y, unknown: 0
     throw = {"x": 0, "y": 0, "z": 0, "view_x": 1, "view_y": 0, "view_z": 0}
@@ -122,4 +160,4 @@ def check():
 
 if __name__ == "__main__":
     check()
-    fit()
+    fit_vines() if sys.argv[1:] == ["razorvine"] else fit()

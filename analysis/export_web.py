@@ -19,6 +19,7 @@ from angles import FOLDER as WEAPONS, WIDE, held
 from callouts import CALLOUTS, PLANS, ROOMS, area as area_on, inside, turn, turned
 from facing import CONE, PLAYER_SIGHT, bearing, blocked, clear_shot, facing, places, rivals, view as turret_view
 from heatmap import GRID, LANDING_BLUR, effects, heat, last_casts, load as load_killjoy, open_floor, rounds_at, usual_spots, spread
+from landing import CURVES
 from operator_profile import BUCKETS, bucket, load as load_operator, rounds_by, spot
 from parse_match import FLYQUEST_RED, OUT
 from pick import rows
@@ -48,7 +49,7 @@ GADGETS = {
                 ("nanoswarm", "nanoswarm", False), ("landing", "nanoswarm", True)),
     "cypher": (("wire", "trapwire", True), ("trapwire", "trapwire", False), ("spycam", "spycam", False), ("cage", "cyber-cage", False)),
     "chamber": (("tripPlaced", "trademark", True), ("trip", "trademark", False), ("anchor", "rendezvous", True)),
-    "vyse": (("shear", "shear", False), ("razorvine", "razorvine", False))}
+    "vyse": (("shear", "shear", False), ("vines", "razorvine", True), ("razorvine", "razorvine", False))}
 PROS_LEAST = 20  # rounds a pro needs to be listed by name. Everyone counts in the total.
 SHOWN = ("series", "opponent", "date", "turretDamage", "buys")
 PATH = pathlib.Path("web/public/data/scouting.json")
@@ -228,13 +229,13 @@ def gadget_views(agent, map_name, matches, data, only=None, names=None, share=0,
             shared = {}
             for (x, y), r in lines.items():
                 shared.setdefault((x // 50 * 50 + 25, y // 50 * 50 + 25), []).extend(r)
-        wide = [LANDING_BLUR] if landed and ability == "nanoswarm" else []
+        wide = [LANDING_BLUR] if landed and ability in CURVES else []
         found = group(len(kept), areas) | ({"heat": picture(heat(shared, floor, *wide))} if shared else {})
         if ability in ("trademark", "shear", "razorvine"):
             found["every"] = round_refs(kept)  # These agents have no whole setup, which is what the page counts buys from
         if ability == "rendezvous":  # known only from a teleport, so it is out of those rounds, and `of` is all with Chamber
             found |= {"total": len({r for found_at in spots.values() for r in found_at}), "of": len(kept)}
-        if landed and ability != "nanoswarm":
+        if landed and ability not in CURVES:
             found["usual"] = [] if wires else usual_spots(spots, room_at, max(5, share * len(kept)), partial(inside, PLANS[map_name].OUTLINE))
             for u in found["usual"]:
                 x, y = u["at"]
@@ -261,7 +262,7 @@ def gadget_views(agent, map_name, matches, data, only=None, names=None, share=0,
                                            for r, (c, *_) in last_casts(rows, ability).items() if r not in known).most_common()
         if ability not in ("nanoswarm", "cyber-cage", "rendezvous"):  # those are thrown all round long
             found["later"] = Counter(placed_later(rows, ability, room_at).values()).most_common()
-        if ability in ("turret", "nanoswarm"):  # trapwires do damage too, but the feed does not say which wire did it
+        if ability == "turret" or ability in CURVES:  # trapwires do damage too, but the feed does not say which wire did it
             for a in found["areas"]:
                 a["hits"] = [[by_game[c["game_id"]], int(c["round"]), round(live), damage]
                              for c, live, damage, _ in effects(rows, hits, ability)
@@ -650,7 +651,7 @@ def check(data, defence):
         ults["rounds"] += chamber["ult"]["total"]
         ults["kills"] += sum(len(a["shots"]) for a in chamber["ult"]["areas"])
     assert (ults["used"], ults["rounds"], ults["kills"]) == (4, 3, 4)
-    vyse = {v: data["maps"]["lotus"]["views"][v][EVERYONE][ANY_TIME] for v in ("shear", "razorvine")}
+    vyse = {v: data["maps"]["lotus"]["views"][v][EVERYONE][ANY_TIME] for v in ("shear", "razorvine", "vines")}
     assert all(v["total"] == len(v["every"]) == 7 for v in vyse.values())
     assert all(len({tuple(r) for a in v["areas"] for r in a["rounds"]}) + sum(n for _, n in v.get("unknown", [])) == 6 for v in vyse.values())
     assert areas(vyse["shear"]) == {"A Stairs": 4, "B Upper": 1, "Defender Spawn": 1}

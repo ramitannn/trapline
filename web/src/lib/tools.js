@@ -76,6 +76,7 @@ export const TOOLS = [
     name: "Razorvine",
     agent: "Vyse",
     modes: [
+      { view: "vines", name: "Where it lands", estimated: true, margin: "about 8 metres. 456 of 523 that hurt someone were that close" },
       { view: "razorvine", name: "Where they stood" },
     ],
   },

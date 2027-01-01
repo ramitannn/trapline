@@ -31,6 +31,8 @@ Damage is not used to find the spot. It is used to check the view afterwards.
 
 **What goes together** is counted round by round. A whole setup is the turret, alarmbot or wires that stood in the same round, never separate heatmaps laid over each other.
 
+**Vyse's Razorvine** follows a throw curve, like Killjoy's nanoswarm. The curve was fitted to hits from half of the pro matches and tested on 523 hits from the other half: the middle miss is 4.7 metres, against 8.2 from where the player stood.
+
 **Chamber's Trademark** is estimated like the alarmbot: the aim is followed up to 13 metres. No source lists that reach, so it is read from the data, where 96% of 2,243 aims end within it. The Trademark does no damage, so nothing in the data can test the spot, and the page says so.
 
 **Chamber's anchor** is never recorded when it is put down. The teleport is, and where Chamber lands is where the anchor was. So the page shows the first teleport after the barriers drop, known in 1,988 of 4,375 rounds.

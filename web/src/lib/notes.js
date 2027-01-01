@@ -6,6 +6,7 @@ const ERROR = {
   placed: "median 0.2 m (95% CI 0.1 to 0.4 m), RMSE 0.4 m, maximum 1.1 m. n = 11 turrets, one Haven match",
   alarmbotPlaced: "median 0.5 m (95% CI 0.3 to 0.7 m), RMSE 0.6 m, maximum 1.0 m. n = 10 alarmbots, one Haven match",
   wire: "median 1.7 m from the person hurt to the nearest estimated wire, on 294 rounds from the maps other than Haven: 106 within 1 m, 181 within 3 m, 203 within 5 m, 9 with no wire found",
+  vines: "median 4.7 m (95% CI 4.5 to 5.0 m), RMSE 6.9 m, maximum 37.9 m. n = 523 Razorvines that hurt someone, half of all pro matches",
   landing: "median 4.7 m (95% CI 3.6 to 5.4 m), RMSE 8.9 m, maximum 33.3 m. n = 25 swarms that hurt someone",
 };
 
@@ -35,6 +36,7 @@ export function notesFor(tool, view, player, { only, of, teams, players, year },
     has("ult") && "These are kills with Tour De Force, Chamber's ultimate gun. They are kept apart from the Operator's kills, because the ult costs points and not money. The data gives Headhunter, Chamber's pistol, the same name, so hits at the moment of a Headhunter shot are left out.",
     has("ultStart") && "The data does not record when the ult is drawn, so these spots are where Chamber stood as the barriers dropped, in rounds where the ult was used. It may have been drawn later, and somewhere else.",
     has("ultStart") && "A round counts as used when Chamber's ult points fell in it, or when the ult hurt someone before the round was won. Points are emptied when the teams change sides and are not seen after the last round, so in those rounds an ult that hurt nobody can be missing. An ult drawn after the round was won can count too: of the 14 whose moment is recorded, 5 were.",
+    has("vines") && "Landing spots are estimated from where the player stood and aimed. Tested on 523 buy-phase throws that hurt someone, in matches the estimate had not seen: about half were within 5 metres. Throws that bounce off a wall can be wrong.",
     has("wire") && "Wires are estimated: the player's aim is followed to the first wall or box, up to 20 metres away, and the wire runs straight across from there, up to 18 metres on our maps. Check a wire on video before you plan around it.",
     has("wire") && "A box the player aims over or stands on does not stop the wire. In a doorway with a barrier it is taken to run across the door. A wire that fits nowhere is left out: between 1 in 20 and 1 in 3, depending on the map.",
     has("wire") && `Margin of error in full: ${ERROR.wire}. Only wires that hurt someone can be tested, and with two wires out the nearer one is taken. By the player's own spot 64 of the 294 are within 3 metres. Pearl did worst.`,
@@ -55,7 +57,7 @@ export function notesFor(tool, view, player, { only, of, teams, players, year },
     agent && !has("anchor", "ult", "ultStart") && "Only the time before the barriers drop is counted. If a gadget was moved, its last spot counts.",
     agent && !has("anchor", "ult", "ultStart") && "Rounds where a gadget was only put down after the barriers dropped count in the total, but not for any place. How many there were is said beside the finding, and a whole setup calls them \"placed later\". Half of them come within 2 seconds of the barriers dropping.",
     has("wire", "trapwire", "cypherSetup") && "Cypher has two trapwires, so one round can count in two places. If one was moved, the last two put down count.",
-    has("razorvine") && "Vyse has two Razorvines, so one round can count in two places.",
+    has("razorvine", "vines") && "Vyse has two Razorvines, so one round can count in two places.",
     has("cage", "cypherSetup") && "Cypher has two cyber cages, so one round can count in two places. The smoke comes up later, when Cypher sets it off, and that moment is not shown here.",
     agent === "Cypher" && "The data does not record which wall a wire is on, where the spycam looks, or which trapwire did damage. Check them on video.",
     has("nanoswarm", "landing", "setup") && "Killjoy has two nanoswarms, so one round can count in two places.",
@@ -85,7 +87,7 @@ export function notesFor(tool, view, player, { only, of, teams, players, year },
     isSetup(view)
       ? null
       : agent && !has("ult", "ultStart")
-      ? `Darker means more rounds. The colour is spread by about ${has("landing") ? 3 : 1.5} metres around each ${has("wire") ? "wire" : "spot"} and stops at walls. It is scaled to the busiest spot in each finding, so compare findings by their numbers.`
+      ? `Darker means more rounds. The colour is spread by about ${has("landing", "vines") ? 3 : 1.5} metres around each ${has("wire") ? "wire" : "spot"} and stops at walls. It is scaled to the busiest spot in each finding, so compare findings by their numbers.`
       : has("kills", "ult")
         ? "Each dot is a place a player stood. A bigger dot means it happened there more than once."
         : `Each circle is a place ${has("ultStart") ? "Chamber" : "players with the Operator"} stood as the round started, and its number is how many times. Places close together share one circle, set on the busiest. Zoom in to split them.`,
