@@ -26,7 +26,7 @@ export default function Evidence({ ref, start, view, found, group, spots, spot, 
       <summary>
         <h2>Rounds to watch: {group.name}</h2>
         <small aria-live="polite">
-          {wire ? `${plural(wire.rounds, "round")} with the outlined wire` : `${n} of ${plural(found.total, "round")}`}
+          {wire ? `${plural(wire.rounds, "round")} with the outlined line` : `${n} of ${plural(found.total, "round")}`}
           {isKills(view) && `, ${plural(group.rounds.length, "kill")}`}
           {(wire ? wire.rounds : n) < WEAK && ". Weak evidence"}
         </small>
@@ -40,7 +40,7 @@ export default function Evidence({ ref, start, view, found, group, spots, spot, 
       )}
       {wire && (
         <p>
-          Showing the outlined wire: {plural(wire.rounds, "round")}, {plural(wire.players, "player")}{wire.rounds < WEAK && ". Weak evidence"}. Estimated, so check it on video.
+          Showing the outlined line: {plural(wire.rounds, "round")}, {plural(wire.players, "player")}{wire.rounds < WEAK && ". Weak evidence"}. Estimated, so check it on video.
           {spots.length > 1 && ` ${group.name} has ${spots.length} ways to put it. Point at another line for its rounds.`}
         </p>
       )}

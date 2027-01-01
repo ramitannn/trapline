@@ -75,13 +75,12 @@ def read(name, agent):
 
 def load(name, agent="killjoy"):
     """Return what read() does, with estimated spots, as heatmap.load() does.
-    Killjoy's gadgets, Vyse's Razorvine, Cypher's trapwires and Chamber's Trademark get one. Chamber's gadgets do no damage, so instead of
+    Killjoy's and Vyse's gadgets, Cypher's trapwires and Chamber's Trademark get one. Chamber's gadgets do no damage, so instead of
     gadget hits there are the ult's: {"start": where the player was as the barriers dropped, if the ult was used in the round, "kills"}."""
     casts, rounds, hits = read(name, agent)
     if agent != "cypher":
         add_landings(casts, every_match(name), open_floor(name), PLANS[name].BOXES)
-    else:
-        add_wires(name, casts)
+    add_wires(name, casts)
     if agent == "chamber":
         return casts, rounds, {k: {"start": facts["ult_start"] and turned(name, facts["ult_start"]),
                                    "kills": [turned(name, u, ("x", "y"), ("victim_x", "victim_y")) for u in facts["ults"]]} for k, facts in rounds.items()}

@@ -53,7 +53,11 @@ export function notesFor(tool, view, player, { only, of, teams, players, year },
     has("turret", "placed") && "The data records no turret damage before patch 12.05 (March 2026), so older rounds are left out when damage is counted.",
     has("landing", "setup") && "Landing spots are estimated from where the player stood and aimed. Tested on 25 buy-phase swarms that hurt someone, about half were within 5 metres. Throws that bounce off a wall can be wrong.",
     has("turret", "alarmbot", "nanoswarm", "trapwire", "spycam", "cage", "trip", "shear", "razorvine") && "Spots show where the player stood, not where the ability landed.",
-    has("shear") && "The data does not record when the Shear goes off, so its effect has to be checked on video.",
+    has("shearPlaced") && "Shear walls are estimated: each is drawn across the doorway the player most likely meant to shut. Shear does no damage, so nothing in the data can test them. Check a wall on video before you plan around it.",
+    has("shearPlaced") && "The aim is followed to a wall or box, up to 16 metres away. The doorway is the one beside that spot, or the one a wall of up to 12 metres from there would run across, or else the nearest within 8 metres. That pros use Shear to shut doorways is our reading. The real wall can stand a few metres in front of the doorway.",
+    has("shearPlaced") && "Click a room with heat to see the ways it was put there. Each line is one way: both ends within 3 metres of the line drawn. A thicker line means more rounds, and a dashed one has under 10, which is weak evidence. Point at a line for its own rounds.",
+    has("shearPlaced") && of && player === EVERYONE && "With every pro player together, only ways used by two or more players, in 10 rounds and 1% of all rounds, get a line.",
+    has("shear", "shearPlaced") && "The data does not record when the Shear goes off, so its effect has to be checked on video.",
     agent && !has("anchor", "ult", "ultStart") && "Only the time before the barriers drop is counted. If a gadget was moved, its last spot counts.",
     agent && !has("anchor", "ult", "ultStart") && "Rounds where a gadget was only put down after the barriers dropped count in the total, but not for any place. How many there were is said beside the finding, and a whole setup calls them \"placed later\". Half of them come within 2 seconds of the barriers dropping.",
     has("wire", "trapwire", "cypherSetup") && "Cypher has two trapwires, so one round can count in two places. If one was moved, the last two put down count.",
@@ -87,7 +91,7 @@ export function notesFor(tool, view, player, { only, of, teams, players, year },
     isSetup(view)
       ? null
       : agent && !has("ult", "ultStart")
-      ? `Darker means more rounds. The colour is spread by about ${has("landing", "vines") ? 3 : 1.5} metres around each ${has("wire") ? "wire" : "spot"} and stops at walls. It is scaled to the busiest spot in each finding, so compare findings by their numbers.`
+      ? `Darker means more rounds. The colour is spread by about ${has("landing", "vines") ? 3 : 1.5} metres around each ${has("wire") ? "wire" : has("shearPlaced") ? "wall" : "spot"} and stops at walls. It is scaled to the busiest spot in each finding, so compare findings by their numbers.`
       : has("kills", "ult")
         ? "Each dot is a place a player stood. A bigger dot means it happened there more than once."
         : `Each circle is a place ${has("ultStart") ? "Chamber" : "players with the Operator"} stood as the round started, and its number is how many times. Places close together share one circle, set on the busiest. Zoom in to split them.`,

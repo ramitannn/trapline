@@ -68,6 +68,7 @@ export const TOOLS = [
     name: "Shear",
     agent: "Vyse",
     modes: [
+      { view: "shearPlaced", name: "Where it sits", estimated: true },
       { view: "shear", name: "Where they stood" },
     ],
   },

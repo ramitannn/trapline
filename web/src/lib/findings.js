@@ -47,6 +47,7 @@ export function headline(view, player, found) {
   if (view === "alarmbotPlaced") return `${who}'s alarmbot is in ${at} ${often}.`;
   if (view === "tripPlaced") return `${who}'s Trademark is in ${at} ${often}.`;
   if (view === "wire") return `${who}'s trapwire is most often in ${at}.`;
+  if (view === "shearPlaced") return `${who}'s Shear is most often in ${at}.`;
   if (view === "vines") return `${who}'s Razorvine lands in ${at} ${often}.`;
   if (view === "landing") return `${who}'s nanoswarm lands in ${at} ${often}.`;
   return `${who} places ${PLACES[view]} most often from ${at}.`;

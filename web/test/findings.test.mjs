@@ -122,11 +122,13 @@ test("a player with a number for a name does not come before everyone", () => {
 test("Vyse's Shear and Razorvine show where the player stood without a whole setup note", () => {
   const found = { total: 6, areas: [] };
   const people = { Everyone: { "Any time": found } };
-  const both = resolve({ shear: people, razorvine: people, vines: people }, {});
-  assert.deepEqual(both.tools.map((t) => t.modes[0].view), ["shear", "vines"]); // the estimate opens first
+  const both = resolve({ shear: people, shearPlaced: people, razorvine: people, vines: people }, {});
+  assert.deepEqual(both.tools.map((t) => t.modes[0].view), ["shearPlaced", "vines"]); // the estimate opens first
   const estimated = both.tools.map((t) => notesFor(t, t.modes[0].view, "Everyone", {}, "lotus")[0]);
+  assert.match(estimated[0], /^Shear walls are estimated: each is drawn across the doorway .* nothing in the data can test them/);
   assert.match(estimated[1], /^Landing spots are estimated/);
   const often = { total: 20, areas: [{ name: "X", rounds: Array.from({ length: 12 }, (_, i) => [0, i + 1]) }] };
+  assert.equal(headline("shearPlaced", "Everyone", often), "Vyse's Shear is most often in X.");
   assert.equal(headline("vines", "Everyone", often), "Vyse's Razorvine lands in X most of the time.");
   const now = resolve({ shear: people, razorvine: people }, {});
   assert.deepEqual(now.tools.map(({ id, agent, modes }) => [id, agent, modes.map(({ name }) => name)]), [

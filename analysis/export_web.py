@@ -49,7 +49,7 @@ GADGETS = {
                 ("nanoswarm", "nanoswarm", False), ("landing", "nanoswarm", True)),
     "cypher": (("wire", "trapwire", True), ("trapwire", "trapwire", False), ("spycam", "spycam", False), ("cage", "cyber-cage", False)),
     "chamber": (("tripPlaced", "trademark", True), ("trip", "trademark", False), ("anchor", "rendezvous", True)),
-    "vyse": (("shear", "shear", False), ("vines", "razorvine", True), ("razorvine", "razorvine", False))}
+    "vyse": (("shearPlaced", "shear", True), ("shear", "shear", False), ("vines", "razorvine", True), ("razorvine", "razorvine", False))}
 PROS_LEAST = 20  # rounds a pro needs to be listed by name. Everyone counts in the total.
 SHOWN = ("series", "opponent", "date", "turretDamage", "buys")
 PATH = pathlib.Path("web/public/data/scouting.json")
@@ -214,7 +214,7 @@ def gadget_views(agent, map_name, matches, data, only=None, names=None, share=0,
         at = ("land_x", "land_y") if landed else ("x", "y")
         areas = {p: [(by_game[g], int(n)) for g, n in r] for p, r in rounds_at(rows, ability, room_at, at).items()}
         spots = rounds_at(rows, ability, lambda x, y: (x, y), at)
-        wires = landed and ability == "trapwire"
+        wires = landed and ability in ("trapwire", "shear")
         shared = {}
         for key, placed in last_casts(rows, ability).items() if wires else ():
             for c in (c for c in placed if "wire" in c):  # a wire is a line, so its heat runs along it, on the player's side of a door
@@ -651,7 +651,7 @@ def check(data, defence):
         ults["rounds"] += chamber["ult"]["total"]
         ults["kills"] += sum(len(a["shots"]) for a in chamber["ult"]["areas"])
     assert (ults["used"], ults["rounds"], ults["kills"]) == (4, 3, 4)
-    vyse = {v: data["maps"]["lotus"]["views"][v][EVERYONE][ANY_TIME] for v in ("shear", "razorvine", "vines")}
+    vyse = {v: data["maps"]["lotus"]["views"][v][EVERYONE][ANY_TIME] for v in ("shear", "razorvine", "shearPlaced", "vines")}
     assert all(v["total"] == len(v["every"]) == 7 for v in vyse.values())
     assert all(len({tuple(r) for a in v["areas"] for r in a["rounds"]}) + sum(n for _, n in v.get("unknown", [])) == 6 for v in vyse.values())
     assert areas(vyse["shear"]) == {"A Stairs": 4, "B Upper": 1, "Defender Spawn": 1}
