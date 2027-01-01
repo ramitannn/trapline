@@ -26,7 +26,7 @@ EYE = 170  # aim height above the floor, in cm. Fitted, with REACH, to 20 gadget
 # 13 m, with 304 between 12 and 13 m, 66 in the next metre and 11 in the one after. Not checked on video.
 REACH = {"turret": 450, "alarmbot": 1000, "trademark": 1300}
 AIM = ("x", "y"), ("view_x", "view_y"), ("to_x", "to_y")  # the last is where a teleport ended
-KEEP = {"turret": 1, "alarmbot": 1, "nanoswarm": 2, "trapwire": 2, "spycam": 1, "cyber-cage": 2, "trademark": 1}  # how many can be out at once
+KEEP = {"turret": 1, "alarmbot": 1, "nanoswarm": 2, "trapwire": 2, "spycam": 1, "cyber-cage": 2, "trademark": 1, "shear": 1, "razorvine": 2}  # how many can be out at once
 
 
 @cache

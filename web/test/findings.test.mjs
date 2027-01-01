@@ -113,6 +113,23 @@ test("a choice the map does not have falls back to one it has", () => {
   assert.deepEqual([now.tool.id, now.mode.view, now.player, now.time], ["operator", "start", "someone", "Any time"]);
 });
 
+test("Vyse's Shear and Razorvine show where the player stood without a whole setup note", () => {
+  const found = { total: 6, areas: [] };
+  const people = { Everyone: { "Any time": found } };
+  const now = resolve({ shear: people, razorvine: people }, {});
+  assert.deepEqual(now.tools.map(({ id, agent, modes }) => [id, agent, modes.map(({ name }) => name)]), [
+    ["shear", "Vyse", ["Where they stood"]], ["razorvine", "Vyse", ["Where they stood"]],
+  ]);
+  const notes = Object.fromEntries(now.tools.map((tool) => [tool.id, notesFor(tool, tool.modes[0].view, "Everyone", {}, "lotus")]));
+  assert.ok(Object.values(notes).every((list) => list.includes("Spots show where the player stood, not where the ability landed.")));
+  assert.ok(notes.shear[0].startsWith("Spots show where the player stood")); // the first note is the one always shown
+  assert.ok(notes.shear.includes("The data does not record when the Shear goes off, so its effect has to be checked on video."));
+  assert.ok(!notes.shear.some((note) => note.includes("two Razorvines")));
+  assert.ok(notes.razorvine.includes("Vyse has two Razorvines, so one round can count in two places."));
+  const chamber = notesFor(TOOLS.find((tool) => tool.id === "trip"), "trip", "Everyone", {}, "lotus");
+  assert.ok([...Object.values(notes).flat(), ...chamber].every((note) => !note.startsWith("Same rounds, whole setup:")));
+});
+
 test("the map zooms at the pointer, cannot be dragged out of sight and only jumps to a room out of view", () => {
   const box = [-100, -200, 400, 200];
   const near = zoom(box, whole(box), 2, [0, -150]);

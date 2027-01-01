@@ -1,6 +1,6 @@
 # Trapline
 
-Trapline shows VALORANT coaches where an opponent sets up on defence: where Killjoy's, Cypher's and Chamber's gadgets go, where the Operator is held, and which rounds prove it. Built for Cloud9 x JetBrains: Sky's The Limit 2026, Category 1.
+Trapline shows VALORANT coaches where an opponent sets up on defence: where Killjoy's, Cypher's, Chamber's and Vyse's gadgets go, where the Operator is held, and which rounds prove it. Built for Cloud9 x JetBrains: Sky's The Limit 2026, Category 1.
 
 ## How to read it
 
@@ -58,6 +58,7 @@ python analysis/parse_match.py all
 python analysis/pros.py
 python analysis/pros.py cypher
 python analysis/pros.py chamber
+python analysis/pros.py vyse
 python analysis/weapons.py
 python analysis/heights.py
 python analysis/export_web.py

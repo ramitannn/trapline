@@ -1,5 +1,5 @@
 // "How to read this": what a finding can and cannot say. The first one is always shown, so the main limit goes first. Keep these true when the analysis changes.
-import { EVERYONE, isSetup } from "./tools.js";
+import { EVERYONE, isSetup, SETUP_OF } from "./tools.js";
 
 // Error of each estimate. The 95% CI is for the median, from the ranked errors (binomial), so it assumes no bell curve.
 const ERROR = {
@@ -50,10 +50,12 @@ export function notesFor(tool, view, player, { only, of, teams, players, year },
     has("placed", "alarmbotPlaced") && of && player === EVERYONE && "With every pro player together, only spots used in 2% of the rounds or more get a circle.",
     has("turret", "placed") && "The data records no turret damage before patch 12.05 (March 2026), so older rounds are left out when damage is counted.",
     has("landing", "setup") && "Landing spots are estimated from where the player stood and aimed. Tested on 25 buy-phase swarms that hurt someone, about half were within 5 metres. Throws that bounce off a wall can be wrong.",
-    has("turret", "alarmbot", "nanoswarm", "trapwire", "spycam", "cage", "trip") && "Spots show where the player stood, not where the ability landed.",
+    has("turret", "alarmbot", "nanoswarm", "trapwire", "spycam", "cage", "trip", "shear", "razorvine") && "Spots show where the player stood, not where the ability landed.",
+    has("shear") && "The data does not record when the Shear goes off, so its effect has to be checked on video.",
     agent && !has("anchor", "ult", "ultStart") && "Only the time before the barriers drop is counted. If a gadget was moved, its last spot counts.",
     agent && !has("anchor", "ult", "ultStart") && "Rounds where a gadget was only put down after the barriers dropped count in the total, but not for any place. How many there were is said beside the finding, and a whole setup calls them \"placed later\". Half of them come within 2 seconds of the barriers dropping.",
     has("wire", "trapwire", "cypherSetup") && "Cypher has two trapwires, so one round can count in two places. If one was moved, the last two put down count.",
+    has("razorvine") && "Vyse has two Razorvines, so one round can count in two places.",
     has("cage", "cypherSetup") && "Cypher has two cyber cages, so one round can count in two places. The smoke comes up later, when Cypher sets it off, and that moment is not shown here.",
     agent === "Cypher" && "The data does not record which wall a wire is on, where the spycam looks, or which trapwire did damage. Check them on video.",
     has("nanoswarm", "landing", "setup") && "Killjoy has two nanoswarms, so one round can count in two places.",
@@ -75,7 +77,7 @@ export function notesFor(tool, view, player, { only, of, teams, players, year },
     year && `Only matches from ${year} are counted, the last year this team has in the data.`,
     of && `All pro teams means every team in the data that defended here with ${agent}, 2025 and 2026: ${teams} teams, ${players} players. Players with under 20 rounds count in the total but are not listed.`,
     agent && !has("anchor", "ult", "ultStart") && !only && "By buy: pistol means rounds 1 and 13. A full buy means the team's gear was worth 20,000 or more when the barriers dropped, and a low buy is anything less, so it covers both ecos and half buys. Each share is out of the rounds of that kind with this agent.",
-    agent && agent !== "Chamber" && !isSetup(view) && "Same rounds, whole setup: counted round by round, so it shows what really stood on the map together. Its room names are where the player stood.",
+    SETUP_OF[agent] && !isSetup(view) && "Same rounds, whole setup: counted round by round, so it shows what really stood on the map together. Its room names are where the player stood.",
     only === "full buy" && "Full buys only: rounds where the team's gear was worth 20,000 or more when the barriers dropped.",
     only === "low buy" && "Low buys only: rounds where the team's gear was worth less than 20,000 when the barriers dropped, without the pistol rounds. Ecos and half buys are both in it.",
     only === "pistol" && "Pistols only: rounds 1 and 13.",

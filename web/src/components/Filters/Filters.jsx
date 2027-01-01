@@ -29,7 +29,7 @@ export default function Filters({ now, of, onAsk }) {
   return (
     <section className="filters" aria-label="Filters">
       <Choice label="Look at" options={kinds} chosen={kind} onChoose={(id) => id !== kind && open(id === "Weapons" ? weapons[0] : tools.find((t) => t.agent))} />
-      {!agents.length && <p className="soft">No Killjoy, Cypher or Chamber rounds here.</p>}
+      {!agents.length && <p className="soft">No Killjoy, Cypher, Chamber or Vyse rounds here.</p>}
       {!weapons.length && <p className="soft">{of ? "Weapons are not counted for all pro teams yet." : "No Operator rounds here."}</p>}
       {has(who) && <Menu label="Player" search={of && "Search players or teams"} options={who} chosen={player} onChoose={(id) => onAsk({ player: id })} />}
       <div className="kind">

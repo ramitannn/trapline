@@ -3,7 +3,7 @@ import { EVERYONE, agentOf, isKills, isSetup } from "./tools.js";
 
 export const WEAK = 10;
 
-const PLACES = { turret: "the turret", alarmbot: "the alarmbot", nanoswarm: "a nanoswarm", trapwire: "a trapwire", spycam: "the spycam", cage: "a cyber cage", trip: "the Trademark" };
+const PLACES = { turret: "the turret", alarmbot: "the alarmbot", nanoswarm: "a nanoswarm", trapwire: "a trapwire", spycam: "the spycam", cage: "a cyber cage", trip: "the Trademark", shear: "the Shear", razorvine: "a Razorvine" };
 
 export const distinct = (rounds) => new Set(rounds.map(String)).size;
 export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
