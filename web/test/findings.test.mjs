@@ -113,6 +113,16 @@ test("a choice the map does not have falls back to one it has", () => {
   assert.deepEqual([now.tool.id, now.mode.view, now.player, now.time], ["operator", "start", "someone", "Any time"]);
 });
 
+test("Arc Rose is shown by where the player stood when it flashed, in the round and not before it", () => {
+  const found = { total: 20, areas: [{ name: "X", rounds: Array.from({ length: 12 }, (_, i) => [0, i + 1]) }, { name: "Y", rounds: [[0, 1], [0, 13]] }] };
+  const { tool, mode } = resolve({ rose: { Everyone: { "Any time": found } } }, {});
+  assert.equal(headline(mode.view, "Everyone", found), "Vyse sets off Arc Rose most often from X.");
+  assert.match(context(mode.view, "Everyone", found, {}), /^Used in 13 of 20 rounds with Vyse on defence\./);
+  const notes = notesFor(tool, mode.view, "Everyone", {}, "lotus");
+  assert.match(notes[0], /not where the rose was/);
+  assert.ok(!notes.some((note) => note.startsWith("Only the time before the barriers drop")));
+});
+
 test("a player with a number for a name does not come before everyone", () => {
   const found = { total: 1, areas: [] };
   const now = resolve({ shear: { Everyone: { "Any time": found }, 332: { "Any time": found } } }, {});

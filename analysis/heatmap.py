@@ -133,9 +133,18 @@ def first_teleports(casts):
 
 
 def last_casts(casts, ability):
-    """Return {(game_id, round): [cast, ...]}, the last placements of each buy phase."""
+    """Return {(game_id, round): [cast, ...]}, the last placements of each buy phase. For Arc Rose, every use in the round.
+
+    The feed never has an Arc Rose before the barriers drop, in 7,881 rounds, and players aim at walls from 0 to 50 m away when it is used.
+    So it is taken to record the flash, not the rose being put down."""
     if ability == "rendezvous":
         return first_teleports(casts)
+    if ability == "arc-rose":
+        used = {}
+        for c in casts:
+            if c["ability"] == ability and float(c["seconds"]) >= 0 and c["x"]:
+                used.setdefault((c["game_id"], c["round"]), []).append(c)
+        return used
     by_round = {}
     for c in sorted(casts, key=lambda c: c["occurred_at"]):
         if c["ability"] == ability and float(c["seconds"]) < 0 and c["x"]:

@@ -81,6 +81,7 @@ export const TOOLS = [
       { view: "razorvine", name: "Where they stood" },
     ],
   },
+  { id: "rose", name: "Arc Rose", agent: "Vyse", modes: [{ view: "rose", name: "Where they stood" }] },
   {
     id: "operator",
     name: "Operator",

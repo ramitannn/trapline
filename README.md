@@ -33,6 +33,8 @@ Damage is not used to find the spot. It is used to check the view afterwards.
 
 **Vyse's Razorvine** follows a throw curve, like Killjoy's nanoswarm. The curve was fitted to hits from half of the pro matches and tested on 523 hits from the other half: the middle miss is 4.7 metres, against 8.2 from where the player stood.
 
+**Vyse's Arc Rose** is shown by where the player stood when it flashed. The data has none before the barriers drop, so it does not say where the rose was put.
+
 **Vyse's Shear** is drawn across the doorway the player most likely meant to shut, picked from where they stood and aimed. The doorways are the barriers and the narrow gaps between walls. A gap into a dead end is left out, as nobody comes through it. Shear does no damage, so nothing in the data can test it, and the page says so.
 
 **Chamber's Trademark** is estimated like the alarmbot: the aim is followed up to 13 metres. No source lists that reach, so it is read from the data, where 96% of 2,243 aims end within it. The Trademark does no damage, so nothing in the data can test the spot, and the page says so.

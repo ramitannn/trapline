@@ -48,6 +48,7 @@ export function headline(view, player, found) {
   if (view === "tripPlaced") return `${who}'s Trademark is in ${at} ${often}.`;
   if (view === "wire") return `${who}'s trapwire is most often in ${at}.`;
   if (view === "shearPlaced") return `${who}'s Shear is most often in ${at}.`;
+  if (view === "rose") return `${who} sets off Arc Rose most often from ${at}.`;
   if (view === "vines") return `${who}'s Razorvine lands in ${at} ${often}.`;
   if (view === "landing") return `${who}'s nanoswarm lands in ${at} ${often}.`;
   return `${who} places ${PLACES[view]} most often from ${at}.`;
@@ -131,6 +132,7 @@ export function context(view, player, found, map) {
   if (view === "ultStart") return `The ult was used in ${found.total} of ${plural(found.of, "round")} with Chamber on defence. This is where Chamber stood as the barriers dropped in those rounds, not where the ult was drawn.`;
   if (view === "ult") return `${plural(killsIn(found), "kill")} in ${plural(found.total, "round")}, out of ${found.of} with Chamber on defence. One round can hold more than one kill. These are not in the Operator's numbers.`;
   if (view === "anchor") return `The data shows the anchor only when Chamber teleports to it. That was the first use after the barriers dropped in ${found.total} of ${plural(found.of, "round")} with Chamber. In the others its place is not known.`;
+  if (view === "rose") return `Used in ${distinct(found.areas.flatMap((a) => a.rounds))} of ${plural(found.total, "round")} with Vyse on defence. This is where the player stood when it flashed, not where the rose was.`;
   if (view === "cypherSetup") return `Set up before the round starts. ${LATER} Rooms are where the player stood.`;
   if (view === "setup") return `Set up before the round starts. ${LATER} Nanoswarm spots are estimated.`;
   const lines = ["Set up before the round starts."];

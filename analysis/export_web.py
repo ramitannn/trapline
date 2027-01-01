@@ -49,7 +49,8 @@ GADGETS = {
                 ("nanoswarm", "nanoswarm", False), ("landing", "nanoswarm", True)),
     "cypher": (("wire", "trapwire", True), ("trapwire", "trapwire", False), ("spycam", "spycam", False), ("cage", "cyber-cage", False)),
     "chamber": (("tripPlaced", "trademark", True), ("trip", "trademark", False), ("anchor", "rendezvous", True)),
-    "vyse": (("shearPlaced", "shear", True), ("shear", "shear", False), ("vines", "razorvine", True), ("razorvine", "razorvine", False))}
+    "vyse": (("shearPlaced", "shear", True), ("shear", "shear", False), ("vines", "razorvine", True), ("razorvine", "razorvine", False),
+             ("rose", "arc-rose", False))}
 PROS_LEAST = 20  # rounds a pro needs to be listed by name. Everyone counts in the total.
 SHOWN = ("series", "opponent", "date", "turretDamage", "buys")
 PATH = pathlib.Path("web/public/data/scouting.json")
@@ -231,7 +232,7 @@ def gadget_views(agent, map_name, matches, data, only=None, names=None, share=0,
                 shared.setdefault((x // 50 * 50 + 25, y // 50 * 50 + 25), []).extend(r)
         wide = [LANDING_BLUR] if landed and ability in CURVES else []
         found = group(len(kept), areas) | ({"heat": picture(heat(shared, floor, *wide))} if shared else {})
-        if ability in ("trademark", "shear", "razorvine"):
+        if ability in ("trademark", "shear", "razorvine", "arc-rose"):
             found["every"] = round_refs(kept)  # These agents have no whole setup, which is what the page counts buys from
         if ability == "rendezvous":  # known only from a teleport, so it is out of those rounds, and `of` is all with Chamber
             found |= {"total": len({r for found_at in spots.values() for r in found_at}), "of": len(kept)}
@@ -260,7 +261,7 @@ def gadget_views(agent, map_name, matches, data, only=None, names=None, share=0,
             if ability != "rendezvous":
                 found["unknown"] = Counter(room_at(float(c["x"]), float(c["y"]))
                                            for r, (c, *_) in last_casts(rows, ability).items() if r not in known).most_common()
-        if ability not in ("nanoswarm", "cyber-cage", "rendezvous"):  # those are thrown all round long
+        if ability not in ("nanoswarm", "cyber-cage", "rendezvous", "arc-rose"):  # those are thrown all round long
             found["later"] = Counter(placed_later(rows, ability, room_at).values()).most_common()
         if ability == "turret" or ability in CURVES:  # trapwires do damage too, but the feed does not say which wire did it
             for a in found["areas"]:
@@ -656,6 +657,8 @@ def check(data, defence):
     assert all(len({tuple(r) for a in v["areas"] for r in a["rounds"]}) + sum(n for _, n in v.get("unknown", [])) == 6 for v in vyse.values())
     assert areas(vyse["shear"]) == {"A Stairs": 4, "B Upper": 1, "Defender Spawn": 1}
     assert areas(vyse["razorvine"]) == {"A Stairs": 4, "B Upper": 1, "Defender Spawn": 1, "A Site": 1, "B Site": 1}
+    rose = data["maps"]["lotus"]["views"]["rose"][EVERYONE][ANY_TIME]
+    assert rose["total"] == 7 and areas(rose) == {"A Top": 1, "C Hall": 1, "C Link": 1, "C Bend": 1, "A Stairs": 1, "C Site": 1}
     assert all(data["maps"]["lotus"]["views"][view]["melya"][ANY_TIME]["total"] == 7 for view in vyse)
     assert all("later" in finding for finding in vyse.values())
     haven, split = data["maps"]["haven"], data["maps"]["split"]
