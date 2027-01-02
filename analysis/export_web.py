@@ -286,7 +286,7 @@ def gadget_views(agent, map_name, matches, data, only=None, names=None, share=0,
     def round_refs(keys):
         return sorted((by_game[game], int(number)) for game, number in keys)
 
-    names = names or sorted({name for name, _ in rounds.values()}, key=lambda n: -sum(n == v[0] for v in rounds.values()))
+    names = names or sorted({name for name, _ in rounds.values()}, key=lambda n: (-sum(n == v[0] for v in rounds.values()), n))
     views = {}
     for view, ability, landed in GADGETS[agent]:
         views[view] = {p: {ANY_TIME: gadget_group(ability, p, landed)} for p in [EVERYONE, *names]}
