@@ -15,7 +15,7 @@ FLYQUEST_RED = "52324"
 # Split in series 2934546: the lobby was remade at half time. The feed cancels the first half, then restarts
 # with a fake round 1, so its rounds 2 to 12 are really 13 to 23. Checked against vlr.gg/669914.
 WEAPONS = ("operator", "odin", "marshal", "ares", "outlaw")  # the guns that hold an angle
-GADGETS = {"turret", "nanoswarm", "trapwire", "razorvine"}  # the gadgets that do damage, as the feed names them
+GADGETS = {"turret", "nanoswarm", "trapwire", "razorvine", "snake-bite"}  # the gadgets that do damage, as the feed names them
 # Chamber's ultimate. The feed gives its damage this name and its kills no weapon at all. Headhunter's damage gets the same name, but every
 # Headhunter shot is also logged as an ability used: in 41 series, all 330 such hits by a Chamber without the ultimate had one within 0.1 seconds.
 ULT_GUN = "tour-de-force"
