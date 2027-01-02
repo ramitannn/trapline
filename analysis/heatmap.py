@@ -26,7 +26,10 @@ EYE = 170  # aim height above the floor, in cm. Fitted, with REACH, to 20 gadget
 # 13 m, with 304 between 12 and 13 m, 66 in the next metre and 11 in the one after. Not checked on video.
 REACH = {"turret": 450, "alarmbot": 1000, "trademark": 1300}
 AIM = ("x", "y"), ("view_x", "view_y"), ("to_x", "to_y")  # the last is where a teleport ended
-KEEP = {"turret": 1, "alarmbot": 1, "nanoswarm": 2, "trapwire": 2, "spycam": 1, "cyber-cage": 2, "trademark": 1, "shear": 1, "razorvine": 2}  # how many can be out at once
+KEEP = {"turret": 1, "alarmbot": 1, "nanoswarm": 2, "trapwire": 2, "spycam": 1, "cyber-cage": 2, "trademark": 1, "shear": 1, "razorvine": 2,
+        "toxic-screen": 1, "poison-cloud": 1}  # how many can be out at once
+# Seconds after the barriers drop that still count as set up before the round. Of 5,349 pro rounds with a Poison Cloud only after the drop, 4,820 have it within 2.
+GRACE = {"poison-cloud": 2}
 
 
 @cache
@@ -133,7 +136,7 @@ def first_teleports(casts):
 
 
 def last_casts(casts, ability):
-    """Return {(game_id, round): [cast, ...]}, the last placements of each buy phase. For Arc Rose, every use in the round.
+    """Return {(game_id, round): [cast, ...]}, the last placements of each buy phase, and of GRACE after it. For Arc Rose, every use in the round.
 
     The feed never has an Arc Rose before the barriers drop, in 7,881 rounds, and players aim at walls from 0 to 50 m away when it is used.
     So it is taken to record the flash, not the rose being put down."""
@@ -147,7 +150,7 @@ def last_casts(casts, ability):
         return used
     by_round = {}
     for c in sorted(casts, key=lambda c: c["occurred_at"]):
-        if c["ability"] == ability and float(c["seconds"]) < 0 and c["x"]:
+        if c["ability"] == ability and (float(c["seconds"]) < 0 or float(c["seconds"]) <= GRACE.get(ability, -1)) and c["x"]:
             by_round.setdefault((c["game_id"], c["round"]), []).append(c)
     return {key: found[-KEEP[ability]:] for key, found in by_round.items()}
 
@@ -333,6 +336,8 @@ def check():
     assert rounds_per_place(swarms, "nanoswarm", here) == {5000: 1}  # a round counts once per place
     jumps = [c("1", "a", 0, "rendezvous", 5) | {"to_x": 9}, c("1", "b", 0, "rendezvous", 9) | {"to_x": 7}, c("2", "a", 0, "rendezvous", 5) | {"to_x": None},
              c("2", "b", 0, "rendezvous", 9) | {"to_x": 7}, c("3", "a", 0, "rendezvous", -5) | {"to_x": 9}]
+    clouds = [{"game_id": "g", "round": str(n), "ability": a, "occurred_at": str(n), "seconds": s, "x": 1} for n, (a, s) in enumerate((("poison-cloud", -1), ("poison-cloud", 2), ("poison-cloud", 2.1), ("toxic-screen", 0)))]
+    assert ([k[1] for k in last_casts(clouds, "poison-cloud")], last_casts(clouds, "toxic-screen")) == (["0", "1"], {})
     assert {k[1]: found[0]["to_x"] for k, found in last_casts(jumps, "rendezvous").items()} == {"1": 9}  # the first one, only if it moved them
 
 

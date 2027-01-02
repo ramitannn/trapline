@@ -83,6 +83,16 @@ export const TOOLS = [
   },
   { id: "rose", name: "Arc Rose", agent: "Vyse", modes: [{ view: "rose", name: "Where they stood" }] },
   {
+    id: "screen",
+    name: "Toxic Screen",
+    agent: "Viper",
+    modes: [
+      { view: "screenPlaced", name: "Where the wall goes", estimated: true, margin: "about 0.3 metres sideways in the middle case. 74 of 79 walls read off match video were within 2 metres" },
+      { view: "screen", name: "Where they stood" },
+    ],
+  },
+  { id: "cloud", name: "Poison Cloud", agent: "Viper", modes: [{ view: "cloud", name: "Where they stood" }] },
+  {
     id: "operator",
     name: "Operator",
     weapon: true,
@@ -106,7 +116,7 @@ export const ANY_TIME = "Any time";
 export const TIMES = { [ANY_TIME]: "Any time", "0-20s": "0 to 20s", "20-40s": "20 to 40s", "40-60s": "40 to 60s", "60s+": "After 60s" };
 
 // A whole setup is read by its rooms and has no heat.
-export const SETUP_OF = { Killjoy: "setup", Cypher: "cypherSetup" }; // Chamber and Vyse have none
+export const SETUP_OF = { Killjoy: "setup", Cypher: "cypherSetup" }; // Chamber, Vyse and Viper have none
 export const isSetup = (view) => view === "setup" || view === "cypherSetup";
 // Kills with a gun: dots with a line to each victim. Chamber's ult is its own view, so it never adds to the Operator's numbers.
 export const isKills = (view) => view === "kills" || view === "ult";

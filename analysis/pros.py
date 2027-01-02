@@ -1,5 +1,5 @@
 """Gather every pro team's Killjoy defence rounds, on every map, into out/pros/. `python analysis/pros.py` parses them all.
-`python analysis/pros.py cypher` does the same for Cypher, into out/pros/cypher/, `chamber` for Chamber and `vyse` for Vyse. Add series ids to parse only those.
+`python analysis/pros.py cypher` does the same for Cypher, into out/pros/cypher/, `chamber` for Chamber, `vyse` for Vyse and `viper` for Viper. Add series ids to parse only those.
 
 One small file per series, with the same casts, rounds and hits that heatmap.load() returns for FlyQuest Red.
 """
@@ -17,8 +17,8 @@ from pick import current, rows
 from wire import add_wires
 
 PROS = OUT / "pros"
-FOLDERS = {"killjoy": PROS, "cypher": PROS / "cypher", "chamber": PROS / "chamber", "vyse": PROS / "vyse"}
-HURTS = {"killjoy": {"turret", "nanoswarm"}, "cypher": {"trapwire"}, "chamber": set(), "vyse": {"razorvine"}}  # each agent's gadgets that do damage
+FOLDERS = {"killjoy": PROS, "cypher": PROS / "cypher", "chamber": PROS / "chamber", "vyse": PROS / "vyse", "viper": PROS / "viper"}
+HURTS = {"killjoy": {"turret", "nanoswarm"}, "cypher": {"trapwire"}, "chamber": set(), "vyse": {"razorvine"}, "viper": {"snake-bite"}}  # each agent's gadgets that do damage
 KEPT = ("game_id", "round", "player", "ability", "seconds", "x", "y", "z", "view_x", "view_y", "view_z", "occurred_at")
 TELEPORT = ("to_x", "to_y")  # kept for Chamber
 
@@ -75,10 +75,10 @@ def read(name, agent):
 
 def load(name, agent="killjoy"):
     """Return what read() does, with estimated spots, as heatmap.load() does.
-    Killjoy's and Vyse's gadgets, Cypher's trapwires and Chamber's Trademark get one. Chamber's gadgets do no damage, so instead of
-    gadget hits there are the ult's: {"start": where the player was as the barriers dropped, if the ult was used in the round, "kills"}."""
+    Killjoy's and Vyse's gadgets, Cypher's trapwires, Chamber's Trademark and Viper's Toxic Screen get one.
+    Chamber's gadgets do no damage, so instead of gadget hits there are the ult's: {"start": where the player was as the barriers dropped, if the ult was used, "kills"}."""
     casts, rounds, hits = read(name, agent)
-    if agent != "cypher":
+    if agent not in ("cypher", "viper"):
         add_landings(casts, every_match(name), open_floor(name), PLANS[name].BOXES)
     add_wires(name, casts)
     if agent == "chamber":

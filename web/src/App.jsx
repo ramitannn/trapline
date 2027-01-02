@@ -56,8 +56,8 @@ export default function App() {
         <div className="board">
           <section className="summary" aria-busy={waiting}>
             <p className="headline" role="status">{waiting ? `Loading ${team ? team.name : "every pro team"}'s rounds` : only && toolsOn(all.views).length ? `No ${only} rounds to show here.` : "No rounds to show on this map."}</p>
-            {!waiting && team && !toolsOn(all.views).length && <p className="soft">{team.name} had no defence rounds with Killjoy, Cypher, Chamber, Vyse or an Operator here in {team.year}. Choose another map: the Map menu shows how many rounds each one has.</p>}
-            {!waiting && !team && !own && !pros && <p className="soft">{data.team} have no Operator rounds here, and no pro team in the data defended with Killjoy, Cypher, Chamber or Vyse. The floor plan is ready for when they do.{!chosen.plan.barriers.length && " Its barriers are not drawn yet: too few matches were played here to find them."}</p>}
+            {!waiting && team && !toolsOn(all.views).length && <p className="soft">{team.name} had no defence rounds with Killjoy, Cypher, Chamber, Vyse, Viper or an Operator here in {team.year}. Choose another map: the Map menu shows how many rounds each one has.</p>}
+            {!waiting && !team && !own && !pros && <p className="soft">{data.team} have no Operator rounds here, and no pro team in the data defended with Killjoy, Cypher, Chamber, Vyse or Viper. The floor plan is ready for when they do.{!chosen.plan.barriers.length && " Its barriers are not drawn yet: too few matches were played here to find them."}</p>}
           </section>
           <MapView key={asked.map} id={asked.map} plan={chosen.plan} grid={data.grid} found={NOTHING} />
         </div>

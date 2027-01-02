@@ -1,6 +1,6 @@
 # Trapline
 
-Trapline shows VALORANT coaches where an opponent sets up on defence: where Killjoy's, Cypher's, Chamber's and Vyse's gadgets go, where the Operator is held, and which rounds prove it. Built for Cloud9 x JetBrains: Sky's The Limit 2026, Category 1.
+Trapline shows VALORANT coaches where an opponent sets up on defence: where Killjoy's, Cypher's, Chamber's and Vyse's gadgets go, where Viper's Toxic Screen runs and where Viper stands for it and for Poison Cloud, where the Operator is held, and which rounds prove it. Built for Cloud9 x JetBrains: Sky's The Limit 2026, Category 1.
 
 ## How to read it
 
@@ -65,6 +65,7 @@ python analysis/pros.py
 python analysis/pros.py cypher
 python analysis/pros.py chamber
 python analysis/pros.py vyse
+python analysis/pros.py viper
 python analysis/weapons.py
 python analysis/heights.py
 python analysis/export_web.py
@@ -75,7 +76,7 @@ npm run dev --prefix web
 
 Then open http://localhost:5173.
 
-The match data is licensed for the hackathon only, so it is not in this repository. `export_web.py` writes round lists to `web/public/data/`, and `npm run build` copies them into `web/dist/`: host the build behind a password.
+The match data is licensed for the hackathon only, so it is not in this repository. `python analysis/export_web.py viper` redoes one agent after a full export. `export_web.py` writes round lists to `web/public/data/`, and `npm run build` copies them into `web/dist/`: host the build behind a password.
 
 ## Tests
 

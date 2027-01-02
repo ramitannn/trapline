@@ -3,7 +3,7 @@ import { EVERYONE, agentOf, isKills, isSetup } from "./tools.js";
 
 export const WEAK = 10;
 
-const PLACES = { turret: "the turret", alarmbot: "the alarmbot", nanoswarm: "a nanoswarm", trapwire: "a trapwire", spycam: "the spycam", cage: "a cyber cage", trip: "the Trademark", shear: "the Shear", razorvine: "a Razorvine" };
+const PLACES = { turret: "the turret", alarmbot: "the alarmbot", nanoswarm: "a nanoswarm", trapwire: "a trapwire", spycam: "the spycam", cage: "a cyber cage", trip: "the Trademark", shear: "the Shear", razorvine: "a Razorvine", screen: "the Toxic Screen", cloud: "the Poison Cloud" };
 
 export const distinct = (rounds) => new Set(rounds.map(String)).size;
 export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -48,6 +48,7 @@ export function headline(view, player, found) {
   if (view === "tripPlaced") return `${who}'s Trademark is in ${at} ${often}.`;
   if (view === "wire") return `${who}'s trapwire is most often in ${at}.`;
   if (view === "shearPlaced") return `${who}'s Shear is most often in ${at}.`;
+  if (view === "screenPlaced") return `${who}'s Toxic Screen starts most often from ${at}.`;
   if (view === "rose") return `${who} sets off Arc Rose most often from ${at}.`;
   if (view === "vines") return `${who}'s Razorvine lands in ${at} ${often}.`;
   if (view === "landing") return `${who}'s nanoswarm lands in ${at} ${often}.`;
@@ -135,7 +136,8 @@ export function context(view, player, found, map) {
   if (view === "rose") return `Used in ${distinct(found.areas.flatMap((a) => a.rounds))} of ${plural(found.total, "round")} with Vyse on defence. This is where the player stood when it flashed, not where the rose was.`;
   if (view === "cypherSetup") return `Set up before the round starts. ${LATER} Rooms are where the player stood.`;
   if (view === "setup") return `Set up before the round starts. ${LATER} Nanoswarm spots are estimated.`;
-  const lines = ["Set up before the round starts."];
+  const lines = [view === "cloud" ? "Placed before the round starts or in its first 2 seconds." : "Set up before the round starts."];
+  if (view === "screenPlaced") lines.push("Places are where the player stood, and the colour shows the floor the wall runs over.");
   if (map.of && player === EVERYONE) lines.unshift(`${plural(map.teams, "team")}, ${plural(map.players, `${agentOf(view)} player`)}.`);
   if (found.areas[0].hits) {
     const hurt = distinct(found.areas.flatMap((a) => a.hits.map((h) => h.slice(0, 2))));

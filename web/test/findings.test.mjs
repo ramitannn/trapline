@@ -154,6 +154,38 @@ test("Vyse's Shear and Razorvine show where the player stood without a whole set
   assert.ok([...Object.values(notes).flat(), ...chamber].every((note) => !note.startsWith("Same rounds, whole setup:")));
 });
 
+test("Viper's Toxic Screen and Poison Cloud show where the player stood without a whole setup note", () => {
+  const found = { total: 6, areas: [{ name: "B Site", rounds: rounds(4) }] };
+  const people = { Everyone: { "Any time": found } };
+  const now = resolve({ screen: people, cloud: people }, {});
+  assert.deepEqual(now.tools.map(({ id, agent, modes }) => [id, agent, modes.map(({ name }) => name)]), [
+    ["screen", "Viper", ["Where they stood"]], ["cloud", "Viper", ["Where they stood"]],
+  ]);
+  const notes = Object.fromEntries(now.tools.map((tool) => [tool.id, notesFor(tool, tool.modes[0].view, "Everyone", {}, "made-up-map")]));
+  assert.ok(Object.values(notes).every((list) => list[0] === "Spots show where the player stood, not where the ability landed."));
+  assert.ok(notes.screen.includes("Toxic Screen is long and passes through walls, so its line can be far from the spot."));
+  assert.ok(Object.values(notes).every((list) => list.includes("This page does not show when the gas goes up or comes down, so check that on video.")));
+  assert.ok(Object.values(notes).every((list) => !list.some((note) => note.startsWith("Same rounds, whole setup:"))));
+  const early = (list) => list.some((note) => note.startsWith("Only the time before the barriers drop"));
+  assert.deepEqual([early(notes.screen), early(notes.cloud)], [true, false]); // the cloud also counts just after the drop
+  assert.ok(notes.cloud.some((note) => note.startsWith("Poison Cloud counts up to 2 seconds after the barriers drop")));
+  assert.match(context("cloud", "Everyone", found, {}), /^Placed before the round starts or in its first 2 seconds\./);
+});
+
+test("Viper's estimated wall opens first, says where it starts and how far to trust it", () => {
+  const found = { total: 20, areas: [{ name: "B Stairs", rounds: rounds(12) }] };
+  const people = { Everyone: { "Any time": found } };
+  const { tool, mode } = resolve({ screen: people, screenPlaced: people }, {});
+  assert.deepEqual([tool.id, mode.view, mode.estimated], ["screen", "screenPlaced", true]);
+  assert.equal(headline(mode.view, "Everyone", found), "Viper's Toxic Screen starts most often from B Stairs.");
+  assert.match(context(mode.view, "Everyone", found, {}), /Places are where the player stood, and the colour shows the floor the wall runs over\./);
+  const [split, bind] = ["split", "bind"].map((id) => notesFor(tool, mode.view, "Everyone", {}, id));
+  assert.match(split[0], /^Walls are estimated: .* 60 metres long/);
+  assert.ok(split.some((note) => note.startsWith("Margin of error in full: median 0.3 m sideways")));
+  assert.ok(!split.includes("Spots show where the player stood, not where the ability landed."));
+  assert.deepEqual([split, bind].map((list) => list.some((note) => note.includes("teleporter"))), [false, true]);
+});
+
 test("the map zooms at the pointer, cannot be dragged out of sight and only jumps to a room out of view", () => {
   const box = [-100, -200, 400, 200];
   const near = zoom(box, whole(box), 2, [0, -150]);

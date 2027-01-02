@@ -190,6 +190,16 @@
 .map .wire.aimed circle {
   fill: var(--soft);
 }
+/* Toxic Screens cross each other, so only the one pointed at shows. The others keep their start and can still be pointed at. */
+.map .wire.gas:not(.aimed) :is(.edge, .thread) {
+  visibility: hidden;
+}
+.map .wire.gas .thread {
+  stroke: var(--gas);
+}
+.map .wire.gas circle {
+  fill: var(--gas);
+}
 .map .spot {
   cursor: pointer;
   pointer-events: all;
@@ -429,6 +439,15 @@
 .key-wire::after {
   right: -2px;
   left: auto;
+}
+.key-wire.gas {
+  border-color: var(--gas);
+}
+.key-wire.gas::before {
+  background: var(--gas);
+}
+.key-wire.gas::after {
+  content: none; /* only its start is marked */
 }
 .map .key svg {
   all: unset; /* not the map, so none of its frame or cursor */

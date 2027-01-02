@@ -32,6 +32,7 @@
   --tunnel: rgb(42 42 42 / 0.07); /* a passage under the floor */
   --barrier: #1d76bb;
   --route: #3b8f82; /* teleporters and ziplines */
+  --gas: #1e7d34; /* Viper's Toxic Screen */
 
   /* evidence: one hue, light to dark means fewer to more rounds. lib/heat.js holds the same steps */
   --heat: #c4583a;
