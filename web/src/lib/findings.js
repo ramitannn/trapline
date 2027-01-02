@@ -48,6 +48,7 @@ export function headline(view, player, found) {
   if (view === "tripPlaced") return `${who}'s Trademark is in ${at} ${often}.`;
   if (view === "wire") return `${who}'s trapwire is most often in ${at}.`;
   if (view === "shearPlaced") return `${who}'s Shear is most often in ${at}.`;
+  if (view === "screenPlaced") return `${who}'s Toxic Screen starts most often from ${at}.`;
   if (view === "rose") return `${who} sets off Arc Rose most often from ${at}.`;
   if (view === "vines") return `${who}'s Razorvine lands in ${at} ${often}.`;
   if (view === "landing") return `${who}'s nanoswarm lands in ${at} ${often}.`;
@@ -136,6 +137,7 @@ export function context(view, player, found, map) {
   if (view === "cypherSetup") return `Set up before the round starts. ${LATER} Rooms are where the player stood.`;
   if (view === "setup") return `Set up before the round starts. ${LATER} Nanoswarm spots are estimated.`;
   const lines = [view === "cloud" ? "Placed before the round starts or in its first 2 seconds." : "Set up before the round starts."];
+  if (view === "screenPlaced") lines.push("Places are where the player stood, and the colour shows the floor the wall runs over.");
   if (map.of && player === EVERYONE) lines.unshift(`${plural(map.teams, "team")}, ${plural(map.players, `${agentOf(view)} player`)}.`);
   if (found.areas[0].hits) {
     const hurt = distinct(found.areas.flatMap((a) => a.hits.map((h) => h.slice(0, 2))));

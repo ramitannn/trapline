@@ -82,7 +82,15 @@ export const TOOLS = [
     ],
   },
   { id: "rose", name: "Arc Rose", agent: "Vyse", modes: [{ view: "rose", name: "Where they stood" }] },
-  { id: "screen", name: "Toxic Screen", agent: "Viper", modes: [{ view: "screen", name: "Where they stood" }] },
+  {
+    id: "screen",
+    name: "Toxic Screen",
+    agent: "Viper",
+    modes: [
+      { view: "screenPlaced", name: "Where the wall goes", estimated: true, margin: "about 0.3 metres sideways in the middle case. 74 of 79 walls read off match video were within 2 metres" },
+      { view: "screen", name: "Where they stood" },
+    ],
+  },
   { id: "cloud", name: "Poison Cloud", agent: "Viper", modes: [{ view: "cloud", name: "Where they stood" }] },
   {
     id: "operator",

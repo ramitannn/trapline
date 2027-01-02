@@ -54,7 +54,7 @@ GADGETS = {
     "chamber": (("tripPlaced", "trademark", True), ("trip", "trademark", False), ("anchor", "rendezvous", True)),
     "vyse": (("shearPlaced", "shear", True), ("shear", "shear", False), ("vines", "razorvine", True), ("razorvine", "razorvine", False),
              ("rose", "arc-rose", False)),
-    "viper": (("screen", "toxic-screen", False), ("cloud", "poison-cloud", False))}
+    "viper": (("screenPlaced", "toxic-screen", True), ("screen", "toxic-screen", False), ("cloud", "poison-cloud", False))}
 PROS_LEAST = 20  # rounds a pro needs to be listed by name. Everyone counts in the total.
 SHOWN = ("series", "opponent", "date", "turretDamage", "buys")
 PATH = pathlib.Path("web/public/data/scouting.json")
@@ -219,7 +219,8 @@ def gadget_views(agent, map_name, matches, data, only=None, names=None, share=0,
         at = ("land_x", "land_y") if landed else ("x", "y")
         areas = {p: [(by_game[g], int(n)) for g, n in r] for p, r in rounds_at(rows, ability, room_at, at).items()}
         spots = rounds_at(rows, ability, lambda x, y: (x, y), at)
-        wires = landed and ability in ("trapwire", "shear")
+        screens = landed and ability == "toxic-screen"
+        wires = screens or landed and ability in ("trapwire", "shear")
         shared = {}
         for key, placed in last_casts(rows, ability).items() if wires else ():
             for c in (c for c in placed if "wire" in c):  # a wire is a line, so its heat runs along it, on the player's side of a door
@@ -228,9 +229,14 @@ def gadget_views(agent, map_name, matches, data, only=None, names=None, share=0,
                 steps = max(1, round(math.dist((ax, ay), (bx, by)) / 150))
                 for i in range(steps):
                     t = (i + .5) / steps
-                    shared.setdefault((ax + (bx - ax) * t + dx, ay + (by - ay) * t + dy), []).append(key)
+                    if screens:  # a metre apart, as one is 60 m long, and only where there is floor under it
+                        p = ((ax + (bx - ax) * t) // 100 * 100 + 50, (ay + (by - ay) * t) // 100 * 100 + 50)
+                        if inside(PLANS[map_name].OUTLINE, *p):
+                            shared.setdefault(p, []).append(key)
+                    else:
+                        shared.setdefault((ax + (bx - ax) * t + dx, ay + (by - ay) * t + dy), []).append(key)
         shared = lines = shared or spots
-        if snap:
+        if snap and not screens:
             shared = {}
             for (x, y), r in lines.items():
                 shared.setdefault((x // 50 * 50 + 25, y // 50 * 50 + 25), []).extend(r)
@@ -254,12 +260,15 @@ def gadget_views(agent, map_name, matches, data, only=None, names=None, share=0,
                     u["hits"] = proof(map_name, u["at"], hurt, hits)
             if wires:  # of all pros only ways that two players share, in half the usual share of rounds, as one room has many ways to put a wire
                 put = [((key, room_at(c["land_x"], c["land_y"])), c["wire"]) for key, placed in last_casts(rows, ability).items() for c in placed if "wire" in c]
+                stood = {key: ends[0] for (key, _), ends in put}
                 for ends, placed in variations(put, max(10 if share else 2, share / 2 * len(kept))):
                     keys = {k for k, _ in placed}
                     if share and len({rounds[k][0] for k in keys}) < 2:
                         continue
+                    if screens:  # the player's end first, as it is the only one the map marks
+                        ends = sorted(ends, key=lambda end: math.dist(end, stood[min(keys)]))
                     found["usual"].append({"room": Counter(sorted(room for _, room in placed)).most_common(1)[0][0], "rounds": len(keys),
-                                           "at": [sum(v) / 2 for v in zip(*ends)], "wire": ends,
+                                           "at": ends[0] if screens else [sum(v) / 2 for v in zip(*ends)], "wire": ends,
                                            "players": len({rounds[k][0] for k in keys}), "list": sorted((by_game[g], int(n)) for g, n in keys)})
             known = {r for spot in spots.values() for r in spot}
             if ability != "rendezvous":
@@ -682,11 +691,12 @@ def check(data, defence):
     }
     assert sum(viper_rounds.values()) == 293
     for name, total in viper_rounds.items():
-        viper = {v: data["maps"][name]["views"][v] for v in ("screen", "cloud")}
+        viper = {v: data["maps"][name]["views"][v] for v in ("screen", "screenPlaced", "cloud")}
         assert all(viper[v][EVERYONE][ANY_TIME]["total"] == len(viper[v][EVERYONE][ANY_TIME]["every"]) == total for v in viper)
         assert all(viper[v]["melya"][ANY_TIME]["total"] == total for v in viper)
-        assert all(areas(viper[v][EVERYONE][ANY_TIME]) == viper_areas[name][v] for v in viper)
+        assert all(areas(viper[v][EVERYONE][ANY_TIME]) == viper_areas[name][v.removesuffix("Placed")] for v in viper)
         assert all("later" in viper[v][EVERYONE][ANY_TIME] for v in viper)
+        assert not viper["screenPlaced"][EVERYONE][ANY_TIME]["unknown"]
     haven, split = data["maps"]["haven"], data["maps"]["split"]
     assert (haven["defence"], split["defence"]) == (100, 90)
     # most checks read the finding for any time

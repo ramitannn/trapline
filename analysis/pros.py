@@ -75,7 +75,7 @@ def read(name, agent):
 
 def load(name, agent="killjoy"):
     """Return what read() does, with estimated spots, as heatmap.load() does.
-    Killjoy's and Vyse's gadgets, Cypher's trapwires and Chamber's Trademark get one.
+    Killjoy's and Vyse's gadgets, Cypher's trapwires, Chamber's Trademark and Viper's Toxic Screen get one.
     Chamber's gadgets do no damage, so instead of gadget hits there are the ult's: {"start": where the player was as the barriers dropped, if the ult was used, "kills"}."""
     casts, rounds, hits = read(name, agent)
     if agent not in ("cypher", "viper"):

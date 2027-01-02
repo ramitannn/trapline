@@ -1,4 +1,4 @@
-"""Estimate where a Cypher trapwire or a Vyse Shear sits, from where the player stood and aimed.
+"""Estimate where a Cypher trapwire, a Vyse Shear or a Viper Toxic Screen sits, from where the player stood and aimed.
 
 The feed never records it. So the aim is followed to the first wall or box, and the wire runs from there straight across to
 the next one. In a doorway with a barrier it runs along the barrier, as players aim at the door frame. `python analysis/wire.py` measures the error on wires that hurt someone: how far the person hurt was from the
@@ -8,6 +8,8 @@ Needs `python analysis/pros.py cypher` first.
 
 Shear has its own rule, shear(). Pros use it to shut a doorway, and mostly aim at a wall beside one or at the corner next to it. So the
 aim picks a doorway, and the wall is drawn across it. Shear does no damage, so nothing in the data can test it but match video.
+
+Toxic Screen has the simplest rule, screen(): a straight line along the aim that passes through walls.
 """
 import math
 from concurrent.futures import ProcessPoolExecutor
@@ -24,6 +26,7 @@ DOORWAY = 1000  # cm, the widest gap between two walls that counts as a doorway 
 BESIDE = 150  # cm between the aim and a door frame, or a wall next to the aim, that still counts as aiming at it
 FRONT = 500  # cm between a doorway and a Shear that runs past the front of it, as many barriers stand deep in the doorway
 NEAREST = 800  # cm to the nearest doorway, for an aim that fits none by its walls
+SCREEN = 6000  # cm, the length of a Toxic Screen. valorant.gs lists 6,000 units, and none of 79 seen on match video was painted past 61.5 m
 FRAME = 100  # cm from a barrier's end that still counts as aiming at the door frame
 SLACK = 100  # cm added to the reach, as neither the floor plans nor the recorded spots are exact
 SAME = 300  # cm between the ends of two wires that count as one way, as the estimate is no finer than that
@@ -213,11 +216,23 @@ def shear(map_name, cast):
     return None
 
 
+def screen(cast):
+    """Return both ends of a Toxic Screen, the player's first.
+
+    shortcut: on Bind the real one can carry on through a teleporter, which this misses. Add that if a coach needs it."""
+    x, y, vx, vy = (float(cast[k]) for k in ("x", "y", "view_x", "view_y"))
+    flat = math.hypot(vx, vy)
+    return (x, y), (x + vx / flat * SCREEN, y + vy / flat * SCREEN)
+
+
 def add_wires(map_name, casts):
     """Give each trapwire and Shear its estimated ends, and a spot by its middle as land_x and land_y. One that fits nowhere gets none.
+    A Toxic Screen is too long for its middle to say much, so its spot is where the player stood.
 
     The spot is 40 cm to the player's side, as a wire in a doorway lies on the border of two rooms."""
     for c in casts:
+        if c["ability"] == "toxic-screen" and c["x"]:
+            c["wire"], c["land_x"], c["land_y"] = screen(c), float(c["x"]), float(c["y"])
         rule = {"trapwire": wire, "shear": shear}.get(c["ability"])
         if rule and (ends := rule(map_name, c)):
             c["wire"] = ends
@@ -261,6 +276,7 @@ def errors(map_name):
 
 
 def check():
+    assert screen({"x": 100, "y": 200, "view_x": 0, "view_y": -.5}) == ((100, 200), (100, 200 - SCREEN))
     for x, dx in ((0, 1), (1, 0)):  # away() on a wire along each axis, beside it and past its end
         assert away((300 * dx + 100 * x, 300 * x + 100 * dx), ((0, 0), (600 * dx, 600 * x))) == 100
     assert away((700, 0), ((0, 0), (600, 0))) == 100

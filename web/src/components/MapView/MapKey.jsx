@@ -13,7 +13,7 @@ const DRAWN = {
 };
 
 // What the marks mean, one per line. Only marks on this map are listed.
-export default function MapKey({ start, empty, heat, usual, wires, weakWire, wireName, weakSpot, sight, watch, tunnels, windows, route, barriers, kills, shots, movedShot, playing, setup, replay }) {
+export default function MapKey({ start, empty, heat, usual, gas, wires, weakWire, wireName, weakSpot, sight, watch, tunnels, windows, route, barriers, kills, shots, movedShot, playing, setup, replay }) {
   const marks = [
     [!setup && heat, "key-ramp", "Darker: more rounds"],
     [kills && !empty, "key-dot", `${kills}. Bigger: more than one`],
@@ -26,6 +26,7 @@ export default function MapKey({ start, empty, heat, usual, wires, weakWire, wir
     [replay, "key-theirs", "Attackers"],
     [replay, "key-player lost", "White: last known spot, not seen for 3 seconds"],
     [replay, "key-shot", "Kill, from the killer to the X"],
+    [gas, "key-wire gas", "Likely wall, most common first. Point around it to see others. Dashed: under 10 rounds"],
     [wires, "key-wire", `Likely ${wireName}. Thicker: more rounds`],
     [weakWire, "key-wire weak", `Rare ${wireName}, under 10 rounds`],
     [usual, "usual", "Common spot"],

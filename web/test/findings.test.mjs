@@ -172,6 +172,20 @@ test("Viper's Toxic Screen and Poison Cloud show where the player stood without 
   assert.match(context("cloud", "Everyone", found, {}), /^Placed before the round starts or in its first 2 seconds\./);
 });
 
+test("Viper's estimated wall opens first, says where it starts and how far to trust it", () => {
+  const found = { total: 20, areas: [{ name: "B Stairs", rounds: rounds(12) }] };
+  const people = { Everyone: { "Any time": found } };
+  const { tool, mode } = resolve({ screen: people, screenPlaced: people }, {});
+  assert.deepEqual([tool.id, mode.view, mode.estimated], ["screen", "screenPlaced", true]);
+  assert.equal(headline(mode.view, "Everyone", found), "Viper's Toxic Screen starts most often from B Stairs.");
+  assert.match(context(mode.view, "Everyone", found, {}), /Places are where the player stood, and the colour shows the floor the wall runs over\./);
+  const [split, bind] = ["split", "bind"].map((id) => notesFor(tool, mode.view, "Everyone", {}, id));
+  assert.match(split[0], /^Walls are estimated: .* 60 metres long/);
+  assert.ok(split.some((note) => note.startsWith("Margin of error in full: median 0.3 m sideways")));
+  assert.ok(!split.includes("Spots show where the player stood, not where the ability landed."));
+  assert.deepEqual([split, bind].map((list) => list.some((note) => note.includes("teleporter"))), [false, true]);
+});
+
 test("the map zooms at the pointer, cannot be dragged out of sight and only jumps to a room out of view", () => {
   const box = [-100, -200, 400, 200];
   const near = zoom(box, whole(box), 2, [0, -150]);
