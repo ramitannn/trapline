@@ -76,7 +76,7 @@ npm run dev --prefix web
 
 Then open http://localhost:5173.
 
-The match data is licensed for the hackathon only, so it is not in this repository. `export_web.py` writes round lists to `web/public/data/`, and `npm run build` copies them into `web/dist/`: host the build behind a password.
+The match data is licensed for the hackathon only, so it is not in this repository. `python analysis/export_web.py viper` redoes one agent after a full export. `export_web.py` writes round lists to `web/public/data/`, and `npm run build` copies them into `web/dist/`: host the build behind a password.
 
 ## Tests
 

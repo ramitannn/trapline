@@ -3,6 +3,9 @@ findings for every pro team's Killjoy, Cypher, Chamber, Vyse and Viper together,
 
 Needs `python analysis/parse_match.py all`, `python analysis/pros.py`, `python analysis/pros.py cypher`, `python analysis/pros.py chamber`, `python analysis/pros.py vyse`, `python analysis/pros.py viper`, `python analysis/weapons.py` and `python analysis/heights.py` first. The files hold round lists, so git ignores
 them, and the website must sit behind a password when hosted.
+
+`python analysis/export_web.py viper` redoes one agent and leaves the rest of the files as they are. It is for a change to how that agent is
+worked out. After new matches, a new agent, a change to a floor plan or to the Operator, run the full export.
 """
 import base64
 import csv
@@ -10,6 +13,7 @@ import json
 import math
 import pathlib
 import re
+import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from functools import cache, partial
@@ -30,11 +34,13 @@ EVERYONE, ANY_TIME = "Everyone", "Any time"
 FULL_BUY = 20_000  # team gear value at barrier drop
 BUYS = {"fullBuys": "f", "lowBuys": "l", "pistols": "p"}  # where the findings of one kind of round are kept, and its letter in a match's "buys"
 KINDS = (None, *BUYS)  # None is all rounds
-KILLJOY_MAPS = ("haven", "ascent", "pearl")  # FlyQuest Red ran no Killjoy on the others in 2026
-CYPHER_MAPS = ("fracture",)  # the same for Cypher
-CHAMBER_MAPS = ("breeze", "fracture")  # and for Chamber
-VYSE_MAPS = ("lotus",)
-VIPER_MAPS = ("split", "haven", "breeze", "corrode", "bind", "lotus")
+# the maps where FlyQuest Red ran each agent on defence in 2026
+OWN_MAPS = {
+    "killjoy": ("haven", "ascent", "pearl"),
+    "cypher": ("fracture",),
+    "chamber": ("breeze", "fracture"),
+    "vyse": ("lotus",),
+    "viper": ("split", "haven", "breeze", "corrode", "bind", "lotus")}
 # defence rounds of every pro team, checked on each run
 PRO_ROUNDS = {
     "killjoy": {"haven": 2309, "icebox": 2308, "pearl": 972, "ascent": 1016, "lotus": 418, "fracture": 84, "split": 25, "abyss": 18, "bind": 12},
@@ -578,28 +584,27 @@ def write_pros(map_name, found):
     return len(set().union(*(rounds for *_, rounds in found.values())))  # a team can play both agents in one round
 
 
+def own_agent(name, agent, split):
+    """FlyQuest Red's findings with one agent on one map, {kind: views}."""
+    matches = match_list(name)
+    data = load_killjoy(name) if agent == "killjoy" else part(load_pros(name, agent), FLYQUEST_RED, matches)
+    return {kind: gadget_views(agent, name, matches, data, split[kind]) for kind in KINDS}
+
+
 def own(name, split, defence):
     """FlyQuest Red's side of one map. Every finding lives in ["views"][view][player][time] or, for one kind of buy, [kind]["views"][view][player][time]."""
     spread.cache_clear()  # one map's walks can take hundreds of MB, and a worker does many maps
     plan, matches = PLANS[name], match_list(name)
-    killjoy = load_killjoy(name) if name in KILLJOY_MAPS else None
-    cypher = part(load_pros(name, "cypher"), FLYQUEST_RED, matches) if name in CYPHER_MAPS else None
-    chamber = part(load_pros(name, "chamber"), FLYQUEST_RED, matches) if name in CHAMBER_MAPS else None
-    vyse = part(load_pros(name, "vyse"), FLYQUEST_RED, matches) if name in VYSE_MAPS else None
-    viper = part(load_pros(name, "viper"), FLYQUEST_RED, matches) if name in VIPER_MAPS else None
     starts, kills = ([r for r in load_operator(kind, "defender") if r["map"] == name] for kind in ("operators", "operator_kills"))
     kills = [k for k in kills if k["after_round"] == "False"]
     tracks = {(s["game_id"], str(s["round"]), s["player_id"]): {k: s.get(k) for k in ("until", "track")} for series in {m["series"] for m in matches}
               for s in json.loads((WEAPONS / f"{series}.json").read_text(encoding="utf-8"))["starts"] if s["weapon"] == "operator"}
     starts = [r | tracks.get((r["game_id"], r["round"], r["player_id"]), {}) for r in starts]
-    views = lambda kept: ((gadget_views("killjoy", name, matches, killjoy, kept) if killjoy else {})
-                          | (gadget_views("cypher", name, matches, cypher, kept) if cypher else {})
-                          | (gadget_views("chamber", name, matches, chamber, kept) if chamber else {})
-                          | (gadget_views("vyse", name, matches, vyse, kept) if vyse else {})
-                          | (gadget_views("viper", name, matches, viper, kept) if viper else {}) | operator_views(name, matches, starts, kills, kept))
+    gadgets = [own_agent(name, agent, split) for agent in GADGETS if name in OWN_MAPS[agent]]
+    views = lambda kind: {v: people for found in gadgets for v, people in found[kind].items()} | operator_views(name, matches, starts, kills, split[kind])
     return {
         "defence": sum(r["map"] == name for r in load_operator("rounds", "defender")),
-        **{kind: {"defence": defence[kind][name], "views": views(split[kind])} for kind in BUYS},
+        **{kind: {"defence": defence[kind][name], "views": views(kind)} for kind in BUYS},
         "plan": {"outline": plan.OUTLINE, "sites": plan.SITES, "boxes": plan.BOXES, "walls": plan.WALLS, "ledges": plan.LEDGES, "barriers": plan.BARRIERS,
                  **{key.lower(): getattr(plan, key, []) for key in ("TUNNELS", "BLOCKS", "WINDOWS", "ROUTES")},
                  "rooms": ROOMS[name], "labels": {n: p[0] for n, p in CALLOUTS[name].items()}},
@@ -623,27 +628,85 @@ def build(pool, split, defence):
             "maps": {name: found[name].result() | {"pros": pro_rounds[name]} for name in PLANS}}
 
 
-def check_teams(gadgets, operators, own_maps):
-    """FlyQuest Red's findings made the way every other team's are must hold the same rounds as its own."""
+def same_rounds(made, kept, where):
+    """Findings made the way every other team's are must hold the same rounds as FlyQuest Red's own."""
     def held_rounds(views):
         return {(v, p, t): (f["total"], sorted((a["name"], [list(r) for r in a["rounds"]]) for a in f["areas"]))
                 for v, people in views.items() for p, times in people.items() for t, f in times.items()}
+    made, kept = held_rounds(made), held_rounds(kept)
+    assert made.keys() == kept.keys(), (where, made.keys() ^ kept.keys())
+    # an estimated spot can differ a little: the floor heights on Haven are learned from other matches
+    wrong = [k for k in kept if made[k] != kept[k] and k[0] not in ("placed", "alarmbotPlaced", "landing", "setup")]
+    assert not wrong, (where, wrong)
+
+
+def check_teams(gadgets, operators, own_maps):
     for name, mine in own_maps.items():
         theirs = operators[name].get(FLYQUEST_RED)
         assert (theirs["defence"] if theirs else 0) == mine["defence"], name
         for kind in KINDS:
-            kept = (mine[kind] if kind else mine)["views"]
             made = dict((theirs[kind] if kind else theirs)["views"]) if theirs else {}
             for agent in GADGETS:
                 made |= gadgets[name, agent].get(FLYQUEST_RED, {}).get(kind, {})
-            made, kept = held_rounds(made), held_rounds(kept)
-            assert made.keys() == kept.keys(), (name, kind, made.keys() ^ kept.keys())
-            # an estimated spot can differ a little: the floor heights on Haven are learned from other matches
-            wrong = [k for k in kept if made[k] != kept[k] and k[0] not in ("placed", "alarmbotPlaced", "landing", "setup")]
-            assert not wrong, (name, kind, wrong)
+            same_rounds(made, (mine[kind] if kind else mine)["views"], (name, kind))
+
+
+def swap(views, agent, new):
+    """Put an agent's new views where its old ones were."""
+    old = {v for v, *_ in GADGETS[agent]} | {"killjoy": {"setup"}, "cypher": {"cypherSetup"}, "chamber": {"ultStart", "ult"}}.get(agent, set())
+    kept = list(views.items())
+    at = next((i for i, (v, _) in enumerate(kept) if v in old), len(kept))
+    views.clear()
+    views.update(kept[:at] + list(new.items()) + [(v, people) for v, people in kept[at:] if v not in old])
+
+
+def swap_all(holder, agent, found):
+    """swap() for all rounds and for each kind of buy."""
+    for kind in KINDS:
+        swap((holder[kind] if kind else holder)["views"], agent, found.get(kind, {}))
+
+
+def redo(pool, agent, split, defence):
+    """Work out one agent again on every map and put it into the files. Nothing is written before every check has passed.
+
+    shortcut: it trusts that the matches are those of the last full export, so each team and map is already in the files. Else it stops."""
+    names = sorted((name for name in PLANS if PRO_ROUNDS[agent].get(name)), key=lambda name: -PRO_ROUNDS[agent][name])
+    jobs = {name: pool.submit(pros, name, agent) for name in names}
+    mine = {name: pool.submit(own_agent, name, agent, split) for name in OWN_MAPS[agent]}
+    data, teams = json.loads(PATH.read_text(encoding="utf-8")), {}
+    for name in names:
+        for team, found in jobs[name].result()[1].items():
+            if team != FLYQUEST_RED:  # its findings are in scouting.json
+                teams.setdefault(team, {})[name] = found
+    for name, job in mine.items():
+        alone = jobs[name].result()[1][FLYQUEST_RED]
+        for kind, views in job.result().items():
+            same_rounds(alone[kind], views, (name, kind))
+        swap_all(data["maps"][name], agent, job.result())
+    check(data, defence)
+    listed = {t["id"]: t["maps"] for t in data["teams"]}
+    missing = [(team, name) for team, maps in teams.items() for name in maps if name not in listed.get(team, {})]
+    assert not missing, ("not in the last full export, so run that", missing)
+    for name in names:
+        (about, views, _), _ = jobs[name].result()
+        path = PATH.parent / "pros" / f"{name}.json"
+        found = json.loads(path.read_text(encoding="utf-8"))
+        found["agents"][agent.title()] = about
+        swap_all(found, agent, views)
+        path.write_text(json.dumps(found, separators=(",", ":")), encoding="utf-8")
+    for team, maps in teams.items():
+        path = PATH.parent / "teams" / f"{team}.json"
+        found = json.loads(path.read_text(encoding="utf-8"))
+        for name, views in maps.items():
+            swap_all(found["maps"][name], agent, views)
+        path.write_text(json.dumps(found, separators=(",", ":")), encoding="utf-8")
+    return data
 
 
 def check(data, defence):
+    views = {"wire": 1, "screen": 2, "cloud": 3, "start": 4}
+    swap(views, "viper", {"screenPlaced": 5, "screen": 6})
+    assert list(views.items()) == [("wire", 1), ("screenPlaced", 5), ("screen", 6), ("start", 4)]
     for name, m in data["maps"].items():  # every defence round is one kind of buy
         assert sum(m[kind]["defence"] for kind in BUYS) == m["defence"], name
         for view, people in m["views"].items():
@@ -794,11 +857,17 @@ def check(data, defence):
             split["fullBuys"]["views"]["start"]["edith"][ANY_TIME]["total"]) == (34, 29)
 
 
-if __name__ == "__main__":
+def main(agent=None):
     split, defence = load_buys()
     (PATH.parent / "pros").mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(2, max_tasks_per_child=1) as pool:  # each worker can hold over 1 GB, so it gives it back after a job; six froze an 8 GB laptop
-        data = build(pool, split, defence)
+        data = redo(pool, agent, split, defence) if agent else build(pool, split, defence)
     check(data, defence)
     PATH.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
     print("wrote", PATH)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] and (len(sys.argv) > 2 or sys.argv[1] not in GADGETS):
+        sys.exit(f"Give one agent ({', '.join(GADGETS)}), or nothing for the full export.")
+    main(*sys.argv[1:])
